@@ -1,5 +1,36 @@
 // Temporary types until we set up the database
-export type WorkoutType = 'GYM' | 'BOULDERING' | 'CIRCUITS' | 'LEAD_ROCK' | 'LEAD_ARTIFICIAL' | 'MENTAL_PRACTICE' | 'FINGERBOARD'
+export type WorkoutType = 'GYM' | 'BOULDERING' | 'CIRCUITS' | 'LEAD_ROCK' | 'LEAD_ARTIFICIAL' | 'MENTAL_PRACTICE' | 'FINGERBOARD' | 'OTHER_SPORT'
+
+// Other sports (OTHER_SPORT workouts): which one and how much, stored in workout.details
+export type Sport = 'SKIING' | 'SKI_TOURING' | 'RUNNING' | 'CYCLING' | 'HIKING' | 'SWIMMING' | 'YOGA' | 'OTHER'
+export const SPORTS: Sport[] = ['SKIING', 'SKI_TOURING', 'RUNNING', 'CYCLING', 'HIKING', 'SWIMMING', 'YOGA', 'OTHER']
+export interface OtherSportDetails {
+  sport?: Sport
+  customSport?: string // Name when sport is OTHER
+  durationMin?: number
+  distanceKm?: number
+  elevationM?: number
+}
+/** "Skiing", or the custom name for OTHER; null when the workout isn't another sport. */
+export const sportName = (
+  workout: { type: string; details?: unknown },
+  t: (key: string) => string,
+): string | null => {
+  if (workout.type !== 'OTHER_SPORT') return null
+  const details = (workout.details ?? {}) as OtherSportDetails
+  if (details.sport === 'OTHER' && details.customSport) return details.customSport
+  return details.sport ? t(`workouts.sports.${details.sport}`) : null
+}
+/** "90 min · 12 km · 800 m" for an OTHER_SPORT workout ('' when nothing was entered). */
+export const sportSummary = (workout: { type: string; details?: unknown }, locale?: string): string => {
+  if (workout.type !== 'OTHER_SPORT') return ''
+  const details = (workout.details ?? {}) as OtherSportDetails
+  return [
+    details.durationMin && `${details.durationMin} min`,
+    details.distanceKm && `${details.distanceKm.toLocaleString(locale, { maximumFractionDigits: 1 })} km`,
+    details.elevationM && `${details.elevationM.toLocaleString(locale)} m`,
+  ].filter(Boolean).join(' · ')
+}
 export type TrainingVolume = 'TR1' | 'TR2' | 'TR3' | 'TR4' | 'TR5'
 export type MentalPracticeType = 'MEDITATION' | 'REFLECTING' | 'OTHER'
 export type TimeOfDay = 'MORNING' | 'MIDDAY' | 'EVENING'

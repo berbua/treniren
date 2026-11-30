@@ -111,6 +111,8 @@ export async function PUT(
       destination,
       climbingType,
       showCountdown,
+      illnessType,
+      adaptationAfter,
       // Cycle tracking for injuries
       cycleDay,
       cycleDayManuallySet,
@@ -161,6 +163,8 @@ export async function PUT(
           ...(destination !== undefined && { destination }),
           ...(climbingType !== undefined && { climbingType }),
           ...(showCountdown !== undefined && { showCountdown }),
+          ...(illnessType !== undefined && { illnessType }),
+          ...(adaptationAfter !== undefined && { adaptationAfter }),
           // Cycle tracking for injuries
           ...(cycleDay !== undefined && { cycleDay }),
           ...(cycleDayManuallySet !== undefined && { cycleDayManuallySet }),

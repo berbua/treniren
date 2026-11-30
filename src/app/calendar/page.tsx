@@ -13,12 +13,13 @@ import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { Tooltip } from '@/components/Tooltip'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { statisticsService } from '@/lib/statistics-service'
-import { WorkoutType, Workout, WorkoutFormData, Tag, Exercise } from '@/types/workout'
-import { EventType, Event, EventFormData, isRangeEventType } from '@/types/event'
+import { WorkoutType, Workout, WorkoutFormData, Tag, Exercise, sportName } from '@/types/workout'
+import { EventType, Event, EventFormData, EVENT_TYPES as ALL_EVENT_TYPES, isRangeEventType } from '@/types/event'
 import TrainingTypeFilter from '@/components/TrainingTypeFilter'
 import AuthGuard from '@/components/AuthGuard'
 import EnhancedWorkoutForm from '@/components/EnhancedWorkoutForm'
-import { dayNumberToLocalDate, localDayNumber, storedDayNumber, toLocalDateString, toStoredDateString } from '@/lib/date-utils'
+import { dayNumberToDateString, dayNumberToLocalDate, localDayNumber, storedDayNumber, toLocalDateString, toStoredDateString } from '@/lib/date-utils'
+import { eventDayRange, isOngoingEvent } from '@/lib/deload'
 import EventForm from '@/components/EventForm'
 import QuickLogModal, { QuickLogData } from '@/components/QuickLogModal'
 import { PlanImportSheet } from '@/components/PlanImportSheet'
@@ -53,6 +54,7 @@ const WORKOUT_TYPES: { type: WorkoutType; key: string }[] = [
   { type: 'CIRCUITS', key: 'circuits' },
   { type: 'FINGERBOARD', key: 'fingerboard' },
   { type: 'MENTAL_PRACTICE', key: 'mentalPractice' },
+  { type: 'OTHER_SPORT', key: 'otherSport' },
 ]
 
 const workoutMeta = (type: WorkoutType) => WORKOUT_TYPES.find(w => w.type === type)
@@ -65,17 +67,43 @@ const PHASES: CyclePhase[] = ['menstrual', 'follicular', 'ovulation', 'early-lut
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-// Day N of M for a trip or deload spanning several days (null for other events)
+// Day N of M for an event spanning several days (null for single-day events).
+// Ongoing injuries/illnesses have no total yet.
 const getTripDay = (event: Event, date: Date) => {
-  if (!isRangeEventType(event.type) || !event.tripStartDate || !event.tripEndDate) return null
+  if (!event.tripStartDate) return null
   if (event.type === 'TRIP' && !event.destination) return null
+  const ongoing = isOngoingEvent(event)
+  if (!event.tripEndDate && !ongoing) return null
   // Range is stored as UTC midnight, the cell date is local midnight: compare day numbers
-  const tripStart = storedDayNumber(event.tripStartDate)
-  // Inclusive of both start and end dates
-  const totalDays = storedDayNumber(event.tripEndDate) - tripStart + 1
-  // 1-based
-  const currentDay = localDayNumber(date) - tripStart + 1
-  return { currentDay, totalDays }
+  const range = eventDayRange(event)
+  if (!range || (!ongoing && range.end === range.start)) return null
+  // 1-based, inclusive of both start and end dates
+  const currentDay = localDayNumber(date) - range.start + 1
+  return { currentDay, totalDays: range.end - range.start + 1, ongoing }
+}
+
+// Range events drawn as a line along the bottom of each day they cover (in this order, bottom up)
+const RANGE_LINES: { type: EventType; className: string }[] = [
+  { type: 'TRIP', className: 'border-t-[3px] border-uc-success' },
+  { type: 'DELOAD', className: 'border-t-[3px] border-dashed border-uc-tag-5' },
+  { type: 'ADAPTATION', className: 'border-t-[3px] border-dotted border-uc-tag-6' },
+  { type: 'ILLNESS', className: 'border-t-[3px] border-uc-tag-8' },
+  { type: 'INJURY', className: 'border-t-[3px] border-uc-error' },
+]
+const LINE_OFFSETS = ['bottom-0', 'bottom-[4px]', 'bottom-[8px]', 'bottom-[12px]', 'bottom-[16px]']
+
+// Covers more than one day (or is still ongoing)
+const isMultiDay = (event: Event) => {
+  const range = eventDayRange(event)
+  return !!range && (range.end > range.start || isOngoingEvent(event))
+}
+
+// Short name of an event for lists: deloads and adaptations just show their type, illnesses their kind
+const eventName = (event: Event, t: (key: string) => string): string | null => {
+  if (event.type === 'TRIP') return event.destination || event.title
+  if (event.type === 'DELOAD' || event.type === 'ADAPTATION') return null
+  if (event.type === 'ILLNESS') return event.illnessType ? t(`events.illnessTypes.${event.illnessType}`) : null
+  return event.title
 }
 
 function EventBadge({ type, size = 'sm' }: { type: EventType; size?: 'sm' | 'md' }) {
@@ -139,7 +167,7 @@ function WorkoutRow({ workout, t, onEdit, onDuplicate }: WorkoutRowProps) {
       <div className="min-w-0 flex-1 py-1.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[15px] font-extrabold text-uc-text">
-            {meta ? t(`training.types.${meta.key}`) : workout.type}
+            {sportName(workout, t) ?? (meta ? t(`training.types.${meta.key}`) : workout.type)}
           </span>
           {hasAchievedGoal(workout) && (
             <span className="inline-flex min-h-6 items-center gap-1 rounded-lg bg-uc-success-bg px-2 text-xs font-bold text-uc-success">
@@ -176,11 +204,15 @@ function WorkoutRow({ workout, t, onEdit, onDuplicate }: WorkoutRowProps) {
 
 function EventRow({ event, date, t, onClick }: { event: Event; date: Date; t: (key: string) => string; onClick: (event: Event, e: React.MouseEvent) => void }) {
   const tripDay = getTripDay(event, date)
-  const dayOfRange = tripDay ? `${tripDay.currentDay}/${tripDay.totalDays}` : null
-  const title = event.type === 'DELOAD'
-    ? dayOfRange ?? event.title
-    : tripDay ? `${event.destination} ${dayOfRange}` : event.title
-  const subtitle = event.type === 'TRIP' ? (tripDay ? event.title : event.destination) : event.description
+  const dayOfRange = tripDay
+    ? tripDay.ongoing ? t('calendar.dayOngoing').replace('{{day}}', String(tripDay.currentDay)) : `${tripDay.currentDay}/${tripDay.totalDays}`
+    : null
+  const title = [eventName(event, t), dayOfRange].filter(Boolean).join(' ') || event.title
+  const subtitle = event.type === 'TRIP'
+    ? (tripDay ? event.title : event.destination)
+    : event.type === 'ADAPTATION' && event.adaptationAfter
+      ? t(`events.adaptationAfterLong.${event.adaptationAfter}`)
+      : event.description
 
   return (
     <button
@@ -223,8 +255,8 @@ function UpcomingEventRow({ event, start, end, t, locale, onClick }: UpcomingEve
   const formatDay = (value: string) =>
     new Date(`${value}T00:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
   const dates = start === end ? formatDay(start) : `${formatDay(start)} – ${formatDay(end)}`
-  // Deload's title is just "Deload", so the type label alone is enough
-  const title = event.type === 'TRIP' && event.destination ? event.destination : event.type === 'DELOAD' ? null : event.title
+  // Deload's and adaptation's title is just the type, so the type label alone is enough
+  const title = eventName(event, t)
 
   return (
     <button
@@ -484,17 +516,12 @@ function CalendarPageContent() {
         ? event.date.slice(0, 10) 
         : event.date
       
-      // For trips and deloads, check if the date falls within the date range
-      if (isRangeEventType(event.type) && event.tripStartDate && event.tripEndDate) {
-        const tripStartStr = event.tripStartDate.includes('T') 
-          ? event.tripStartDate.slice(0, 10) 
-          : event.tripStartDate
-        const tripEndStr = event.tripEndDate.includes('T') 
-          ? event.tripEndDate.slice(0, 10) 
-          : event.tripEndDate
-        
-        // Check if the current date is within the trip range (inclusive)
-        return dateStr >= tripStartStr && dateStr <= tripEndStr
+      // Events with a date range (ongoing injuries/illnesses run up to today)
+      if (event.tripStartDate && (event.tripEndDate || isOngoingEvent(event))) {
+        const range = eventDayRange(event)
+        if (!range) return false
+        const day = localDayNumber(date)
+        return day >= range.start && day <= range.end
       }
       
       // For non-trip events, use the regular date matching
@@ -516,11 +543,11 @@ function CalendarPageContent() {
     const day = (value?: string) => (value ? value.slice(0, 10) : '')
     return events
       .map(event => {
-        const isTrip = isRangeEventType(event.type) && event.tripStartDate && event.tripEndDate
+        const range = eventDayRange(event)
         return {
           event,
-          start: isTrip ? day(event.tripStartDate) : day(event.date),
-          end: isTrip ? day(event.tripEndDate) : day(event.date),
+          start: range ? dayNumberToDateString(range.start) : day(event.date),
+          end: range ? dayNumberToDateString(range.end) : day(event.date),
         }
       })
       .filter(({ event, end }) =>
@@ -1070,10 +1097,13 @@ function CalendarPageContent() {
                           const dayWorkouts = getWorkoutsForDate(date)
                           const dayPlans = getPlansForDate(date)
                           const dayEvents = getEventsForDate(date)
-                          const badgeEvent = dayEvents.find(e => !isRangeEventType(e.type))
+                          // Badge: single-day events, and injuries/illnesses on the day they started
+                          const badgeEvent = dayEvents.find(e =>
+                            (e.type === 'INJURY' || e.type === 'ILLNESS')
+                              ? eventDayRange(e)?.start === localDayNumber(date)
+                              : !isRangeEventType(e.type))
+                          const rangeLines = RANGE_LINES.filter(line => dayEvents.some(e => e.type === line.type && isMultiDay(e)))
                           const goalAchieved = dayWorkouts.some(hasAchievedGoal)
-                          const hasTrip = dayEvents.some(e => e.type === 'TRIP')
-                          const hasDeload = dayEvents.some(e => e.type === 'DELOAD')
                           const isToday = isTodayDate(date)
                           const isCurrentMonth = date.getMonth() === currentDate.getMonth()
 
@@ -1094,11 +1124,10 @@ function CalendarPageContent() {
                                 className={`absolute inset-0 ${phase ? phaseBandBg[phase] : 'bg-uc-surface'} ${predicted ? 'opacity-50' : ''} ${roundLeft ? 'rounded-l-xl' : ''} ${roundRight ? 'rounded-r-xl' : ''}`}
                               />
                               {isToday && <span aria-hidden className="absolute inset-1 rounded-xl border-2 border-uc-text" />}
-                              {hasTrip && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-uc-success" />}
-                              {/* Deload: dashed line (above the trip line when both) */}
-                              {hasDeload && (
-                                <span aria-hidden className={`absolute inset-x-0 border-t-[3px] border-dashed border-uc-tag-5 ${hasTrip ? 'bottom-[4px]' : 'bottom-0'}`} />
-                              )}
+                              {/* Multi-day events: one line each, stacked from the bottom */}
+                              {rangeLines.map((line, index) => (
+                                <span key={line.type} aria-hidden className={`absolute inset-x-0 ${line.className} ${LINE_OFFSETS[index]}`} />
+                              ))}
                               {isInjuryRiskDay(cycleInfo) && (
                                 <Icon name="injury-risk" size={12} className="absolute left-1 top-1 text-uc-warning" />
                               )}
@@ -1312,7 +1341,7 @@ function CalendarPageContent() {
                   <div className="flex shrink-0">
                     <button
                       type="button"
-                      onClick={() => setSelectedEventTypes(['INJURY', 'PHYSIO', 'COMPETITION', 'TRIP', 'DELOAD', 'OTHER'])}
+                      onClick={() => setSelectedEventTypes(ALL_EVENT_TYPES)}
                       className="min-h-11 px-2 text-sm font-bold text-uc-primary hover:underline"
                     >
                       {t('calendar.filterAll')}
@@ -1499,7 +1528,8 @@ function CalendarPageContent() {
                   notes: '',
                   details: { 
                     quickLog: true,
-                    ...(data.protocolId && { protocolId: data.protocolId })
+                    ...(data.protocolId && { protocolId: data.protocolId }),
+                    ...(data.sport && { sport: data.sport })
                   },
                 }),
               })

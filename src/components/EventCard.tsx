@@ -1,11 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { EventType, Tag, TripClimbingType } from '@/types/event'
+import { EventType, Tag, TripClimbingType, IllnessType, AdaptationAfter } from '@/types/event'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useCycle } from '@/contexts/CycleContext'
 import { calculateCycleInfo } from '@/lib/cycle-utils'
-import { storedDayNumber } from '@/lib/date-utils'
+import { eventDayRange, isOngoingEvent } from '@/lib/deload'
 import { Card, Chip, EventIconTile, eventTypeMeta, Icon } from '@/components/ui'
 
 interface EventCardProps {
@@ -29,6 +29,8 @@ interface EventCardProps {
     destination?: string
     climbingType?: TripClimbingType
     showCountdown?: boolean
+    illnessType?: IllnessType | null
+    adaptationAfter?: AdaptationAfter | null
     // Cycle tracking for injuries
     cycleDay?: number
     cycleDayManuallySet?: boolean
@@ -61,7 +63,7 @@ export default function EventCard({ event, onEdit, onDelete, onCycleDayUpdate, i
   }
   
   // Calculate cycle info for injury events if cycle tracking is enabled
-  const calculatedCycleInfo = event.type === 'INJURY' && isCycleTrackingEnabled && cycleSettings
+  const calculatedCycleInfo = (event.type === 'INJURY' || event.type === 'ILLNESS') && isCycleTrackingEnabled && cycleSettings
     ? calculateCycleInfo(cycleSettings, event.date)
     : null
   
@@ -117,13 +119,24 @@ export default function EventCard({ event, onEdit, onDelete, onCycleDayUpdate, i
   const timeRange = (event.startTime || event.endTime)
     ? [event.startTime && formatTime(event.startTime), event.endTime && formatTime(event.endTime)].filter(Boolean).join('–')
     : null
-  const isInjury = event.type === 'INJURY'
   const isTrip = event.type === 'TRIP'
   const isDeload = event.type === 'DELOAD'
-  // Deload: inclusive number of days (dates are stored as UTC midnight)
-  const deloadDays = isDeload && event.tripStartDate && event.tripEndDate
-    ? storedDayNumber(event.tripEndDate) - storedDayNumber(event.tripStartDate) + 1
-    : null
+  const isAdaptation = event.type === 'ADAPTATION'
+  // Injuries and illnesses share the date / status / cycle day row
+  const isInjury = event.type === 'INJURY' || event.type === 'ILLNESS'
+  const isIllness = event.type === 'ILLNESS'
+  const ongoing = isOngoingEvent(event)
+  // Range events: inclusive number of days so far (dates are stored as UTC midnight)
+  const range = event.tripStartDate ? eventDayRange(event) : null
+  const rangeDays = range ? range.end - range.start + 1 : null
+  // Injury / illness: "12 Nov – ongoing", "12–18 Nov", or just the day for a single-day injury
+  const injuryDates = () => {
+    if (ongoing && event.tripStartDate) {
+      return `${formatDate(event.tripStartDate, { day: 'numeric', month: 'short' })} – ${t('events.ongoing')}`
+    }
+    if (event.tripStartDate && event.tripEndDate) return tripRange()
+    return formatDate(event.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  }
   const showCycleDay = isInjury && (displayCycleDay !== undefined || isCycleTrackingEnabled)
 
   return (
@@ -136,10 +149,21 @@ export default function EventCard({ event, onEdit, onDelete, onCycleDayUpdate, i
             {t(`events.types.${meta.key}`) || event.type}
           </p>
           <h3 className="mt-0.5 text-[17px] font-extrabold leading-6 text-uc-text break-words uc-num">
-            {isDeload ? tripRange() : event.title}
+            {isDeload || isAdaptation
+              ? tripRange()
+              : isIllness
+                ? (event.illnessType ? t(`events.illnessTypes.${event.illnessType}`) : t('events.types.illness'))
+                : event.title}
           </h3>
-          {deloadDays !== null && (
-            <p className="text-[13px] font-semibold text-uc-text-muted uc-num">{tPlural('events.daysCount', deloadDays)}</p>
+          {isAdaptation && event.adaptationAfter && (
+            <p className="text-[13px] font-semibold text-uc-text-muted">
+              {t(`events.adaptationAfterLong.${event.adaptationAfter}`)}
+            </p>
+          )}
+          {(isDeload || isAdaptation || (isInjury && range && range.end > range.start)) && rangeDays !== null && (
+            <p className="text-[13px] font-semibold text-uc-text-muted uc-num">
+              {tPlural('events.daysCount', rangeDays)}{ongoing && ` ${t('events.soFar')}`}
+            </p>
           )}
         </div>
         <div className="-mr-2 -mt-2 flex shrink-0">
@@ -171,12 +195,17 @@ export default function EventCard({ event, onEdit, onDelete, onCycleDayUpdate, i
         </div>
       </div>
 
-      {/* Injury: date, status, cycle day */}
+      {/* Injury / illness: dates, ongoing, status, cycle day */}
       {isInjury && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex min-h-8 items-center rounded-uc-chip border border-uc-border bg-uc-elevated px-2.5 text-[13px] font-bold text-uc-text uc-num">
-            {formatDate(event.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+            {injuryDates()}
           </span>
+          {ongoing && (
+            <span className="inline-flex min-h-8 items-center rounded-uc-chip bg-uc-warning-bg px-2.5 text-[13px] font-bold text-uc-warning">
+              {t('events.ongoingChip')}
+            </span>
+          )}
           {event.status && (
             <span className="inline-flex min-h-8 items-center rounded-uc-chip bg-uc-warning-bg px-2.5 text-[13px] font-bold text-uc-warning">
               {event.status}
@@ -280,7 +309,7 @@ export default function EventCard({ event, onEdit, onDelete, onCycleDayUpdate, i
       )}
 
       {/* Other types: date · time · location */}
-      {!isInjury && !isTrip && !isDeload && (
+      {!isInjury && !isTrip && !isDeload && !isAdaptation && (
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-semibold text-uc-text-muted">
           <span className="uc-num">
             {formatDate(event.date, { weekday: 'short', day: 'numeric', month: 'short' })}

@@ -120,6 +120,8 @@ export async function POST(request: NextRequest) {
       destination,
       climbingType,
       showCountdown,
+      illnessType,
+      adaptationAfter,
       // Cycle tracking for injuries
       cycleDay,
       cycleDayManuallySet,
@@ -160,6 +162,8 @@ export async function POST(request: NextRequest) {
         destination,
         climbingType,
         showCountdown: showCountdown || false,
+        illnessType: illnessType ?? null,
+        adaptationAfter: adaptationAfter ?? null,
         // Cycle tracking for injuries
         cycleDay: cycleDay !== undefined ? cycleDay : null,
         cycleDayManuallySet: cycleDayManuallySet || false,

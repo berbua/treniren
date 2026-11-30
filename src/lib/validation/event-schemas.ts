@@ -1,7 +1,11 @@
 import { z } from 'zod'
 
 // Event type enum
-export const EventTypeSchema = z.enum(['INJURY', 'PHYSIO', 'COMPETITION', 'TRIP', 'DELOAD', 'OTHER'])
+export const EventTypeSchema = z.enum(['INJURY', 'PHYSIO', 'COMPETITION', 'TRIP', 'DELOAD', 'ILLNESS', 'ADAPTATION', 'OTHER'])
+
+// Illness kind and what an adaptation period follows
+export const IllnessTypeSchema = z.enum(['COLD', 'FLU', 'STOMACH', 'COVID', 'FEVER', 'OTHER']).nullable().optional()
+export const AdaptationAfterSchema = z.enum(['DELOAD', 'INJURY', 'ILLNESS', 'OTHER']).nullable().optional()
 
 // Trip climbing type enum
 export const TripClimbingTypeSchema = z.enum(['BOULDERING', 'SPORT_CLIMBING']).nullable().optional()
@@ -31,19 +35,25 @@ export const CreateEventSchema = z.object({
   destination: z.string().max(200).trim().nullable().optional(),
   climbingType: TripClimbingTypeSchema,
   showCountdown: z.boolean().optional(),
+  illnessType: IllnessTypeSchema,
+  adaptationAfter: AdaptationAfterSchema,
   // Cycle tracking for injuries
   cycleDay: z.number().int().min(1).max(50).nullable().optional(), // late cycles can run past day 35; matches the 1-50 input
   cycleDayManuallySet: z.boolean().optional(),
 }).refine(
   (data) => {
-    // Trips and deloads span several days: both range dates are required
-    if (data.type === 'TRIP' || data.type === 'DELOAD') {
+    // Trips, deloads and adaptations span several days: both range dates are required
+    if (data.type === 'TRIP' || data.type === 'DELOAD' || data.type === 'ADAPTATION') {
       return !!(data.tripStartDate && data.tripEndDate)
+    }
+    // An illness needs a start; no end date yet means still sick
+    if (data.type === 'ILLNESS') {
+      return !!data.tripStartDate
     }
     return true
   },
   {
-    message: 'Start date and end date are required for TRIP and DELOAD events',
+    message: 'Start date (and end date for TRIP, DELOAD and ADAPTATION) is required',
     path: ['tripStartDate'],
   }
 ).refine(
@@ -81,20 +91,26 @@ const BaseEventSchema = z.object({
   destination: z.string().max(200).trim().nullable().optional(),
   climbingType: TripClimbingTypeSchema,
   showCountdown: z.boolean().optional(),
+  illnessType: IllnessTypeSchema,
+  adaptationAfter: AdaptationAfterSchema,
   cycleDay: z.number().int().min(1).max(50).nullable().optional(), // late cycles can run past day 35; matches the 1-50 input
   cycleDayManuallySet: z.boolean().optional(),
 })
 
 export const UpdateEventSchema = BaseEventSchema.partial().refine(
   (data) => {
-    // Trips and deloads span several days: both range dates are required
-    if (data.type === 'TRIP' || data.type === 'DELOAD') {
+    // Trips, deloads and adaptations span several days: both range dates are required
+    if (data.type === 'TRIP' || data.type === 'DELOAD' || data.type === 'ADAPTATION') {
       return !!(data.tripStartDate && data.tripEndDate)
+    }
+    // An illness needs a start; no end date yet means still sick
+    if (data.type === 'ILLNESS') {
+      return !!data.tripStartDate
     }
     return true
   },
   {
-    message: 'Start date and end date are required for TRIP and DELOAD events',
+    message: 'Start date (and end date for TRIP, DELOAD and ADAPTATION) is required',
     path: ['tripStartDate'],
   }
 ).refine(

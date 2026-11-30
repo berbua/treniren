@@ -9,6 +9,7 @@ export type WorkoutTypeKey =
   | 'LEAD_ARTIFICIAL'
   | 'MENTAL_PRACTICE'
   | 'FINGERBOARD'
+  | 'OTHER_SPORT'
 
 // Full class strings so Tailwind can see them.
 export const workoutBg: Record<WorkoutTypeKey, string> = {
@@ -19,6 +20,7 @@ export const workoutBg: Record<WorkoutTypeKey, string> = {
   LEAD_ARTIFICIAL: 'bg-uc-workout-lead-wall',
   MENTAL_PRACTICE: 'bg-uc-workout-mental',
   FINGERBOARD: 'bg-uc-workout-fingerboard',
+  OTHER_SPORT: 'bg-uc-workout-sport',
 }
 
 export const workoutText: Record<WorkoutTypeKey, string> = {
@@ -29,6 +31,7 @@ export const workoutText: Record<WorkoutTypeKey, string> = {
   LEAD_ARTIFICIAL: 'text-uc-workout-lead-wall',
   MENTAL_PRACTICE: 'text-uc-workout-mental',
   FINGERBOARD: 'text-uc-workout-fingerboard',
+  OTHER_SPORT: 'text-uc-workout-sport',
 }
 
 export const workoutIcon: Record<WorkoutTypeKey, IconName> = {
@@ -39,6 +42,7 @@ export const workoutIcon: Record<WorkoutTypeKey, IconName> = {
   LEAD_ARTIFICIAL: 'type-lead-wall',
   MENTAL_PRACTICE: 'type-mental',
   FINGERBOARD: 'type-fingerboard',
+  OTHER_SPORT: 'type-sport',
 }
 
 /** The workout type's icon, or the gym icon for an unknown type. */

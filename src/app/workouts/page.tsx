@@ -854,7 +854,8 @@ function WorkoutsPageContent() {
                     notes: '',
                     details: { 
                       quickLog: true,
-                      ...(data.protocolId && { protocolId: data.protocolId })
+                      ...(data.protocolId && { protocolId: data.protocolId }),
+                      ...(data.sport && { sport: data.sport })
                     },
                   }),
                 })

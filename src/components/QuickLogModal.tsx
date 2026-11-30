@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { toLocalDateString } from '@/lib/date-utils'
 import { BottomSheet, Button, ChoiceChip, Icon, Input, Overline, SegmentedControl, Select, WorkoutTypeChip } from './ui'
-import { WorkoutType, TrainingVolume, TimeOfDay, MentalPracticeType, FingerboardProtocol } from '@/types/workout'
+import { WorkoutType, TrainingVolume, TimeOfDay, MentalPracticeType, FingerboardProtocol, Sport, SPORTS } from '@/types/workout'
 
 interface QuickLogModalProps {
   isOpen: boolean
@@ -21,6 +21,7 @@ export interface QuickLogData {
   mentalPracticeType?: MentalPracticeType
   timeOfDay?: TimeOfDay[]
   protocolId?: string
+  sport?: Sport // OTHER_SPORT only
 }
 
 export default function QuickLogModal({
@@ -82,6 +83,7 @@ export default function QuickLogModal({
     { value: 'GYM', label: t('workoutTypes.gym') || 'Gym' },
     { value: 'FINGERBOARD', label: t('workoutTypes.fingerboard') || 'Fingerboard' },
     { value: 'MENTAL_PRACTICE', label: t('workoutTypes.mentalPractice') || 'Mental Practice' },
+    { value: 'OTHER_SPORT', label: t('workoutTypes.otherSport') },
   ]
 
   const trainingVolumes: { value: TrainingVolume; label: string }[] = [
@@ -135,6 +137,9 @@ export default function QuickLogModal({
       // Clear protocol when switching away from fingerboard
       if (formData.type === 'FINGERBOARD' && type !== 'FINGERBOARD') {
         delete newData.protocolId
+      }
+      if (type !== 'OTHER_SPORT') {
+        delete newData.sport
       }
     }
     
@@ -237,8 +242,28 @@ export default function QuickLogModal({
           </div>
         )}
 
-        {/* Training Volume (for Fingerboard and Gym); tap the selected one again to clear it */}
-        {(formData.type === 'FINGERBOARD' || formData.type === 'GYM') && (
+        {/* Sport (for other sports); tap the selected one again to clear it */}
+        {formData.type === 'OTHER_SPORT' && (
+          <div role="group" aria-labelledby="quick-log-sport">
+            <Overline id="quick-log-sport" className="mb-2">
+              {typeOptional('workouts.sport', 'Sport')}
+            </Overline>
+            <div className="flex flex-wrap gap-2">
+              {SPORTS.map((sport) => (
+                <ChoiceChip
+                  key={sport}
+                  selected={formData.sport === sport}
+                  onClick={() => setFormData({ ...formData, sport: formData.sport === sport ? undefined : sport })}
+                >
+                  {t(`workouts.sports.${sport}`)}
+                </ChoiceChip>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Training Volume (for Fingerboard, Gym and other sports); tap the selected one again to clear it */}
+        {(formData.type === 'FINGERBOARD' || formData.type === 'GYM' || formData.type === 'OTHER_SPORT') && (
           <div>
             <Overline className="mb-2">
               {typeOptional('workouts.labels.trainingVolume', 'Training Volume')}

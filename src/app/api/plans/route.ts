@@ -8,7 +8,7 @@ import { z } from 'zod'
 // Planned sessions (training plan import). A plan counts as done once a workout is logged from it (Workout.planId).
 const PlannedSessionSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  type: z.enum(['GYM', 'BOULDERING', 'CIRCUITS', 'LEAD_ROCK', 'LEAD_ARTIFICIAL', 'MENTAL_PRACTICE', 'FINGERBOARD']),
+  type: z.enum(['GYM', 'BOULDERING', 'CIRCUITS', 'LEAD_ROCK', 'LEAD_ARTIFICIAL', 'MENTAL_PRACTICE', 'FINGERBOARD', 'OTHER_SPORT']),
   title: z.string().max(200).trim(),
   trainingVolume: z.enum(['TR1', 'TR2', 'TR3', 'TR4', 'TR5']).nullable().optional(),
   notes: z.string().max(2000).trim().nullable().optional(),

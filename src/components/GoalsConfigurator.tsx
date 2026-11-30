@@ -31,6 +31,7 @@ const WORKOUT_TYPES = [
   { value: 'LEAD_ARTIFICIAL', label: 'Prowadzenie - ścianka' },
   { value: 'FINGERBOARD', label: 'Chwytotablica' },
   { value: 'MENTAL_PRACTICE', label: 'Trening mentalny' },
+  { value: 'OTHER_SPORT', label: 'Inny sport' },
 ]
 
 export default function GoalsConfigurator({

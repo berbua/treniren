@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { WorkoutType, TrainingVolume, WorkoutFormData, Workout, Tag, TimeOfDay, Exercise, WorkoutExerciseData, FingerboardWorkoutHang, ProcessGoalProgress, ProjectGoalCompletion, WallAngle, ClimbStyle, BOULDER_STYLES, wallAnglesFor } from '@/types/workout';
+import { WorkoutType, TrainingVolume, WorkoutFormData, Workout, Tag, TimeOfDay, Exercise, WorkoutExerciseData, FingerboardWorkoutHang, ProcessGoalProgress, ProjectGoalCompletion, WallAngle, ClimbStyle, BOULDER_STYLES, wallAnglesFor, Sport, SPORTS, OtherSportDetails } from '@/types/workout';
 import { useCycle } from '@/contexts/CycleContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { dayNumberToDateString, storedDayNumber, toLocalDateString, toStoredDateString } from '@/lib/date-utils';
@@ -71,6 +71,7 @@ const getWorkoutTypes = (t: (key: string) => string): { value: WorkoutType; labe
   { value: 'GYM', label: t('workouts.workoutTypes.GYM') || 'Gym', description: t('workouts.workoutTypeDescriptions.GYM') || 'Strength training with weights' },
   { value: 'FINGERBOARD', label: t('workouts.workoutTypes.FINGERBOARD') || 'Fingerboard', description: t('workouts.workoutTypeDescriptions.FINGERBOARD') || 'Finger strength training' },
   { value: 'MENTAL_PRACTICE', label: t('workouts.workoutTypes.MENTAL_PRACTICE') || 'Mental Practice', description: t('workouts.workoutTypeDescriptions.MENTAL_PRACTICE') || 'Mindfulness & mental training' },
+  { value: 'OTHER_SPORT', label: t('workouts.workoutTypes.OTHER_SPORT'), description: t('workouts.workoutTypeDescriptions.OTHER_SPORT') },
 ];
 
 // Training volumes will be generated dynamically with translations
@@ -197,6 +198,8 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
   }, [initialData])
   
   const climbDetails = (initialData?.details ?? {}) as { routeName?: string; wallAngle?: WallAngle; climbStyle?: ClimbStyle };
+  const sportDetails = (initialData?.details ?? {}) as OtherSportDetails;
+  const numberText = (value?: number) => (value === undefined || value === null ? '' : String(value));
   const [formData, setFormData] = useState({
     type: initialData?.type || plannedSession?.type || 'GYM',
     // When duplicating (defaultDate provided), use defaultDate instead of initialData date
@@ -220,6 +223,12 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
     routeName: climbDetails.routeName || '',
     wallAngle: climbDetails.wallAngle || null,
     climbStyle: climbDetails.climbStyle || null,
+    // Other sports
+    sport: (sportDetails.sport || null) as Sport | null,
+    customSport: sportDetails.customSport || '',
+    durationMin: numberText(sportDetails.durationMin),
+    distanceKm: numberText(sportDetails.distanceKm),
+    elevationM: numberText(sportDetails.elevationM),
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -358,6 +367,10 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
       newErrors.trainingVolume = t('workouts.errors.trainingVolumeRequired') || 'Please select training volume';
     }
 
+    if (formData.type === 'OTHER_SPORT' && !formData.sport) {
+      newErrors.sport = t('workouts.errors.sportRequired');
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -403,6 +416,26 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
       if (routeName) details.routeName = routeName; else delete details.routeName
       if (wallAngle) details.wallAngle = wallAngle; else delete details.wallAngle
       if (climbStyle) details.climbStyle = climbStyle; else delete details.climbStyle
+    }
+
+    // Other sports: which sport and optional duration / distance / elevation; dropped for other types
+    const isSport = formData.type === 'OTHER_SPORT'
+    const positive = (value: string) => {
+      const number = parseFloat(value.replace(',', '.'))
+      return isSport && Number.isFinite(number) && number > 0 ? number : null
+    }
+    const sportFields: OtherSportDetails = {
+      sport: isSport && formData.sport ? formData.sport : undefined,
+      customSport: isSport && formData.sport === 'OTHER' && formData.customSport.trim() ? formData.customSport.trim() : undefined,
+      durationMin: positive(formData.durationMin) !== null ? Math.round(positive(formData.durationMin)!) : undefined,
+      distanceKm: positive(formData.distanceKm) ?? undefined,
+      elevationM: positive(formData.elevationM) !== null ? Math.round(positive(formData.elevationM)!) : undefined,
+    }
+    if (details || isSport) {
+      details = { ...(details || {}) }
+      for (const [key, value] of Object.entries(sportFields)) {
+        if (value !== undefined) details[key] = value; else delete details[key]
+      }
     }
 
     // Build mentalState with selected goals
@@ -792,6 +825,79 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
               />
               <FieldError>{errors.trainingVolume}</FieldError>
             </div>
+          )}
+
+          {/* Other sports: which one (required), its name for "Other", and optional duration / distance / elevation */}
+          {formData.type === 'OTHER_SPORT' && (
+            <>
+              <div role="group" aria-labelledby="workout-sport">
+                <FieldHeading id="workout-sport">{t('workouts.sport')} *</FieldHeading>
+                <div className="flex flex-wrap gap-2">
+                  {SPORTS.map(sport => (
+                    <ChoiceChip
+                      key={sport}
+                      selected={formData.sport === sport}
+                      onClick={() => updateFormData('sport', sport)}
+                    >
+                      {t(`workouts.sports.${sport}`)}
+                    </ChoiceChip>
+                  ))}
+                </div>
+                <FieldError>{errors.sport}</FieldError>
+              </div>
+              {formData.sport === 'OTHER' && (
+                <div>
+                  <FieldHeading htmlFor="workout-custom-sport">{t('workouts.customSport')}</FieldHeading>
+                  <Input
+                    id="workout-custom-sport"
+                    type="text"
+                    value={formData.customSport}
+                    onChange={(e) => updateFormData('customSport', e.target.value)}
+                    placeholder={t('workouts.customSportPlaceholder')}
+                    maxLength={100}
+                  />
+                </div>
+              )}
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <FieldHeading htmlFor="workout-duration">{t('workouts.durationMin')}</FieldHeading>
+                  <Input
+                    id="workout-duration"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    value={formData.durationMin}
+                    onChange={(e) => updateFormData('durationMin', e.target.value)}
+                    className="uc-num"
+                  />
+                </div>
+                <div>
+                  <FieldHeading htmlFor="workout-distance">{t('workouts.distanceKm')}</FieldHeading>
+                  <Input
+                    id="workout-distance"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.1"
+                    value={formData.distanceKm}
+                    onChange={(e) => updateFormData('distanceKm', e.target.value)}
+                    className="uc-num"
+                  />
+                </div>
+                <div>
+                  <FieldHeading htmlFor="workout-elevation">{t('workouts.elevationM')}</FieldHeading>
+                  <Input
+                    id="workout-elevation"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    value={formData.elevationM}
+                    onChange={(e) => updateFormData('elevationM', e.target.value)}
+                    className="uc-num"
+                  />
+                </div>
+              </div>
+            </>
           )}
 
           {/* Focus Level - Only for Mental Practice */}

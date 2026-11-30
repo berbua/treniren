@@ -17,6 +17,7 @@ const workoutTypeConfig = {
   GYM: { labelKey: 'training.types.gym' },
   FINGERBOARD: { labelKey: 'training.types.fingerboard' },
   MENTAL_PRACTICE: { labelKey: 'training.types.mentalPractice' },
+  OTHER_SPORT: { labelKey: 'training.types.otherSport' },
 };
 
 export default function TrainingTypeFilter({ selectedTypes, onTypesChange }: TrainingTypeFilterProps) {

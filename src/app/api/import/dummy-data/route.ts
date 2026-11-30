@@ -180,6 +180,8 @@ export async function POST(request: NextRequest) {
           destination: event.destination,
           climbingType: event.climbingType as any,
           showCountdown: event.showCountdown || false,
+          illnessType: event.illnessType ?? null,
+          adaptationAfter: event.adaptationAfter ?? null,
           eventTags: {
             create: event.tags.map((tag: any) => ({
               tagId: tagMap.get(tag.id)!,

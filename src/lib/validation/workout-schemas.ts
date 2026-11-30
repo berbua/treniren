@@ -9,6 +9,7 @@ export const WorkoutTypeSchema = z.enum([
   'LEAD_ARTIFICIAL',
   'MENTAL_PRACTICE',
   'FINGERBOARD',
+  'OTHER_SPORT',
 ])
 
 // Training volume enum

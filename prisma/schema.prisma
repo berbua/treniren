@@ -19,6 +19,7 @@ enum WorkoutType {
   LEAD_ARTIFICIAL
   MENTAL_PRACTICE
   FINGERBOARD
+  OTHER_SPORT // Skiing, running, cycling... (sport in details.sport)
 }
 
 enum TrainingVolume {
@@ -47,6 +48,8 @@ enum EventType {
   COMPETITION
   TRIP
   DELOAD
+  ILLNESS
+  ADAPTATION
   OTHER
 }
 
@@ -277,11 +280,13 @@ model Event {
   status            String? // e.g., "Recovering", "Healed", "Ongoing" for injuries
   notes             String?
   // Trip-specific fields
-  tripStartDate     DateTime? // For trip and deload events (date range)
-  tripEndDate       DateTime? // For trip and deload events (date range)
+  tripStartDate     DateTime? // Date range: trips, deloads, illnesses, adaptations, injuries (optional)
+  tripEndDate       DateTime? // Range end; empty on an injury/illness with a start = still ongoing
   destination       String? // For trip events
   climbingType       TripClimbingType? // For trip events
   showCountdown     Boolean @default(false) // For trip events - show countdown on landing page
+  illnessType       String? // For illness events: COLD, FLU, STOMACH, COVID, FEVER, OTHER
+  adaptationAfter   String? // For adaptation events: DELOAD, INJURY, ILLNESS, OTHER
   // Cycle tracking for injuries
   cycleDay          Int? // Manually set cycle day for injury events
   cycleDayManuallySet Boolean @default(false) // Flag to indicate if cycle day was manually set

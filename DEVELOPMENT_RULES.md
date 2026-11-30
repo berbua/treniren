@@ -72,12 +72,17 @@
 - **LEAD_ROCK**: Outdoor lead climbing (Strong Mind fields when tracking is on)
 - **LEAD_ARTIFICIAL**: Indoor lead climbing (Strong Mind fields when tracking is on)
 - **MENTAL_PRACTICE**: Meditation, visualization
+- **FINGERBOARD**: Finger strength (hangs, protocols)
+- **OTHER_SPORT**: Skiing, running, cycling… (sport + optional duration/distance/elevation in `details`)
 
 ### **Event Types**
-- **INJURY**: Injury tracking (body part, description, cycle correlation)
+- **INJURY**: Injury tracking (body part, description, cycle correlation; optional "healed on" date, empty = ongoing)
+- **ILLNESS**: Cold, flu, stomach bug… (date range, end optional = ongoing; own cycle-phase stats; pauses the streak)
 - **PHYSIO**: Physical therapy visits
 - **COMPETITION**: Climbing competitions
 - **TRIP**: Climbing trips (with countdown feature)
+- **DELOAD**: Rest period over several days (pauses the streak)
+- **ADAPTATION**: Easing back in after a deload / injury / illness (date range)
 - **OTHER**: Miscellaneous events
 
 ### **Training Volume**

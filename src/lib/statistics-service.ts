@@ -3,7 +3,7 @@ import { dayNumberToLocalDate, localDayNumber, storedDayNumber, toLocalDateStrin
 import { Workout, WorkoutType, TrainingVolume, Tag } from '@/types/workout';
 import { Event } from '@/types/event';
 import { weeklyStreaks } from './streak';
-import { deloadDayNumbers } from './deload';
+import { restDayNumbers, sickDayNumbers } from './deload';
 import { calculateCycleInfo, CycleSettings, getPhaseForCycleDay } from '@/lib/cycle-utils';
 
 export type TimeFrame = '1week' | '4weeks' | '1month' | '3months' | '6months' | '1year' | 'all' | 'custom';
@@ -97,6 +97,10 @@ export interface StatisticsData {
   mentalSessions: MentalSessionStats;
   falls: FallsStats;
   injuryCycle: InjuryCycleStats;
+  /** Same shape as injuryCycle, counting illnesses ("injuries" fields = illnesses) */
+  illnessCycle: InjuryCycleStats;
+  /** Days of illness inside the time range (ongoing illnesses count up to today) */
+  sickDays: number;
 }
 
 class StatisticsService {
@@ -190,6 +194,14 @@ class StatisticsService {
     let restDays = 0;
     deloadDays.forEach(day => { if (day >= start && day <= end) restDays++; });
     return Math.max(1, (end - start + 1 - restDays) / 7);
+  }
+
+  private countDaysInRange(days: Set<number>, timeRange: TimeRange): number {
+    const start = localDayNumber(timeRange.start);
+    const end = localDayNumber(timeRange.end);
+    let count = 0;
+    days.forEach(day => { if (day >= start && day <= end) count++; });
+    return count;
   }
 
   private onDeload(workout: Workout, deloadDays: Set<number>): boolean {
@@ -406,8 +418,8 @@ class StatisticsService {
   /**
    * Calculate injury cycle statistics
    */
-  calculateInjuryCycleStats(events: Event[], cycleSettings?: CycleSettings): InjuryCycleStats {
-    const injuryEvents = events.filter(event => event.type === 'INJURY');
+  calculateInjuryCycleStats(events: Event[], cycleSettings?: CycleSettings, type: 'INJURY' | 'ILLNESS' = 'INJURY'): InjuryCycleStats {
+    const injuryEvents = events.filter(event => event.type === type);
     
     if (injuryEvents.length === 0 || !cycleSettings) {
       return {
@@ -576,8 +588,8 @@ class StatisticsService {
     const timeRange = this.getTimeRange(timeframe, customRange, workouts, events);
     const filteredWorkouts = this.filterWorkoutsByTimeRange(workouts, timeRange);
     const filteredEvents = Array.isArray(events) ? events.filter(event => this.isInTimeRange(event.date, timeRange)) : [];
-    // All deloads (not only those starting in the range): they pause the streak and are left out of per-week averages
-    const deloadDays = deloadDayNumbers(Array.isArray(events) ? events : []);
+    // All deloads and illnesses (not only those starting in the range): they pause the streak and are left out of per-week averages
+    const deloadDays = restDayNumbers(Array.isArray(events) ? events : []);
 
     return {
       timeRange,
@@ -588,6 +600,8 @@ class StatisticsService {
       mentalSessions: this.calculateMentalSessionStats(filteredWorkouts),
       falls: this.calculateFallsStats(filteredWorkouts),
       injuryCycle: this.calculateInjuryCycleStats(filteredEvents, cycleSettings),
+      illnessCycle: this.calculateInjuryCycleStats(filteredEvents, cycleSettings, 'ILLNESS'),
+      sickDays: this.countDaysInRange(sickDayNumbers(Array.isArray(events) ? events : []), timeRange),
     };
   }
 

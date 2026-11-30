@@ -10,7 +10,7 @@ import { useCycle } from '@/contexts/CycleContext';
 import { CyclePhase, getPhaseDisplayName, getPhaseDayRange } from '@/lib/cycle-utils';
 import { useNotifications } from '@/contexts/NotificationContext';
 import { STREAK_MIN_SESSIONS } from '@/lib/streak';
-import { deloadDayNumbers } from '@/lib/deload';
+import { deloadDayNumbers, restDayNumbers } from '@/lib/deload';
 import { localDayNumber, storedDayNumber } from '@/lib/date-utils';
 import { WeeklyVolumeChart } from './WeeklyVolumeChart';
 import { StatsFingerboardTests } from './StatsFingerboardTests';
@@ -31,6 +31,7 @@ const typeLabelKey: Record<WorkoutType, string> = {
   LEAD_ARTIFICIAL: 'leadArtificial',
   MENTAL_PRACTICE: 'mentalPractice',
   FINGERBOARD: 'fingerboard',
+  OTHER_SPORT: 'otherSport',
 };
 
 // Range segments from the mockup (decision 42): 4W / 3M / 6M / 1Y
@@ -107,12 +108,12 @@ export const StatisticsContent = () => {
         break;
     }
     
-    // Filter workouts within period; deload days (and their workouts) don't count towards the frequency
-    const deloadDays = deloadDayNumbers(events);
-    const periodWorkouts = gymWorkouts.filter(w => new Date(w.startTime) >= periodStart && !deloadDays.has(storedDayNumber(w.startTime)));
+    // Filter workouts within period; deload and sick days (and their workouts) don't count towards the frequency
+    const offDays = restDayNumbers(events);
+    const periodWorkouts = gymWorkouts.filter(w => new Date(w.startTime) >= periodStart && !offDays.has(storedDayNumber(w.startTime)));
     const firstDay = localDayNumber(periodStart);
     const lastDay = localDayNumber(now);
-    const restDays = Array.from(deloadDays).filter(day => day >= firstDay && day <= lastDay).length;
+    const restDays = Array.from(offDays).filter(day => day >= firstDay && day <= lastDay).length;
     const periodDays = Math.max(1, (now.getTime() - periodStart.getTime()) / (24 * 60 * 60 * 1000) - restDays);
     
     // Calculate frequency per period
@@ -265,6 +266,7 @@ export const StatisticsContent = () => {
 
   const cycleLength = cycleSettings?.cycleLength || 28;
   const injuryCycle = statsData?.injuryCycle;
+  const illnessCycle = statsData?.illnessCycle;
   const injuriesByPhase = injuryCycle
     ? (Object.values(injuryCycle.injuriesByPhase) as number[])
     : [];
@@ -558,6 +560,45 @@ export const StatisticsContent = () => {
                       </Button>
                     </div>
                   )}
+                </>
+              )}
+            </Section>
+          )}
+
+          {/* Illnesses: how often and how long, and (with cycle tracking) in which phase they start */}
+          {illnessCycle && illnessCycle.totalInjuries > 0 && (
+            <Section title={t('stats.illnesses')}>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <InjuryTile value={illnessCycle.totalInjuries} label={t('stats.totalIllnesses')} />
+                <InjuryTile value={statsData.sickDays} label={t('stats.sickDays')} />
+                <InjuryTile value={illnessCycle.daysSinceLastInjury} label={t('stats.daysSinceLastIllness')} />
+              </div>
+              {isCycleTrackingEnabled && (
+                <>
+                  <Overline className="mt-5 mb-2">{t('stats.illnessesPerPhase')}</Overline>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {phases.map((phase) => {
+                      const key = phaseTranslationKey[phase] as keyof typeof illnessCycle.injuriesByPhase;
+                      const isMost = phaseTranslationKey[phase] === illnessCycle.phaseWithMostInjuries;
+                      return (
+                        <div
+                          key={phase}
+                          className={`flex flex-col items-center rounded-xl px-1 py-2.5 text-center ${phaseBandBg[phase]} ${
+                            isMost ? 'ring-2 ring-inset ring-uc-tag-8' : ''
+                          }`}
+                        >
+                          <span className="text-[22px] font-extrabold leading-7 text-uc-text uc-num">{illnessCycle.injuriesByPhase[key]}</span>
+                          <span className="mt-1 text-[11px] font-bold leading-tight text-uc-text break-words hyphens-auto">
+                            {t(`cycle.phases.${phaseTranslationKey[phase]}`)}
+                          </span>
+                          <span className="mt-0.5 text-[10px] font-semibold text-uc-text-muted uc-num">
+                            {t('stats.daysRange', { range: getPhaseDayRange(phase, cycleLength) })}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-xs text-uc-text-muted">{t('stats.illnessPhaseDescription')}</p>
                 </>
               )}
             </Section>

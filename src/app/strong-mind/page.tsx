@@ -37,6 +37,7 @@ const typeLabelKey: Record<string, string> = {
   LEAD_ARTIFICIAL: 'leadArtificial',
   MENTAL_PRACTICE: 'mentalPractice',
   FINGERBOARD: 'fingerboard',
+  OTHER_SPORT: 'otherSport',
 }
 
 export default function StrongMindPage() {

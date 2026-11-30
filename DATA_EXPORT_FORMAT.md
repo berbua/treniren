@@ -162,7 +162,7 @@ The `metadata` object contains information about the export:
 {
   "id": "string",
   "userId": "string",
-  "type": "INJURY | PHYSIO | COMPETITION | TRIP | OTHER",
+  "type": "INJURY | PHYSIO | COMPETITION | TRIP | DELOAD | ILLNESS | ADAPTATION | OTHER",
   "title": "string",
   "date": "ISO 8601 date string",
   "startTime": "ISO 8601 date string | null",
@@ -172,11 +172,13 @@ The `metadata` object contains information about the export:
   "severity": "number | null (1-5)",
   "status": "string | null",
   "notes": "string | null",
-  "tripStartDate": "ISO 8601 date string | null",
-  "tripEndDate": "ISO 8601 date string | null",
+  "tripStartDate": "ISO 8601 date string | null (range start: trip, deload, illness, adaptation, injury)",
+  "tripEndDate": "ISO 8601 date string | null (null on an injury/illness with a start = still ongoing)",
   "destination": "string | null",
   "climbingType": "BOULDERING | SPORT_CLIMBING | null",
   "showCountdown": "boolean",
+  "illnessType": "COLD | FLU | STOMACH | COVID | FEVER | OTHER | null",
+  "adaptationAfter": "DELOAD | INJURY | ILLNESS | OTHER | null",
   "createdAt": "ISO 8601 date string",
   "updatedAt": "ISO 8601 date string",
   "tags": [
@@ -390,6 +392,7 @@ Example: `2024-01-15T10:30:00.000Z`
 - `LEAD_ARTIFICIAL`
 - `MENTAL_PRACTICE`
 - `FINGERBOARD`
+- `OTHER_SPORT` (sport in `details.sport`: SKIING, SKI_TOURING, RUNNING, CYCLING, HIKING, SWIMMING, YOGA, OTHER)
 
 ### TrainingVolume
 - `TR1`
@@ -403,6 +406,9 @@ Example: `2024-01-15T10:30:00.000Z`
 - `PHYSIO`
 - `COMPETITION`
 - `TRIP`
+- `DELOAD`
+- `ILLNESS`
+- `ADAPTATION`
 - `OTHER`
 
 ### HandType

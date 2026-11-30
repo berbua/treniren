@@ -223,6 +223,12 @@
     "totalSessions": "Total Sessions",
     "avgFocusLevel": "Avg Focus Level",
     "daysSinceLast": "Days Since Last",
+    "illnesses": "Illnesses",
+    "totalIllnesses": "Illnesses",
+    "sickDays": "Sick days",
+    "daysSinceLastIllness": "Days since last illness",
+    "illnessesPerPhase": "Illnesses by the cycle phase they started in",
+    "illnessPhaseDescription": "Counted separately from injuries, by the cycle day each illness started.",
     "meditation": "Meditation",
     "totalFalls": "Total Falls",
     "fallsPerSession": "Falls/Session",
@@ -283,7 +289,8 @@
       "leadRock": "Lead Rock",
       "leadArtificial": "Lead Wall",
       "mentalPractice": "Mental Practice",
-      "fingerboard": "Fingerboard"
+      "fingerboard": "Fingerboard",
+      "otherSport": "Other sport"
     },
     "volumes": {
       "TR1": "TR1 - Very Light",
@@ -318,6 +325,13 @@
     "notesPlaceholder": "Add any notes about your workout...",
     "sector": "Sector",
     "sectorPlaceholder": "Enter the climbing sector or area...",
+    "sport": "Sport",
+    "sports": {"SKIING": "Skiing", "SKI_TOURING": "Ski touring", "RUNNING": "Running", "CYCLING": "Cycling", "HIKING": "Hiking", "SWIMMING": "Swimming", "YOGA": "Yoga", "OTHER": "Other"},
+    "customSport": "Which sport",
+    "customSportPlaceholder": "e.g. tennis, kayaking...",
+    "durationMin": "Time (min)",
+    "distanceKm": "Distance (km)",
+    "elevationM": "Elevation (m)",
     "routeName": "Route name",
     "routeNamePlaceholder": "e.g. Pochylec, 6c+",
     "climbName": "Climb name",
@@ -422,7 +436,8 @@
       "LEAD_ROCK": "Lead Rock",
       "LEAD_ARTIFICIAL": "Lead Wall",
       "MENTAL_PRACTICE": "Mental Practice",
-      "FINGERBOARD": "Fingerboard"
+      "FINGERBOARD": "Fingerboard",
+      "OTHER_SPORT": "Other sport"
     },
     "workoutTypeDescriptions": {
       "GYM": "Strength training with weights",
@@ -431,7 +446,8 @@
       "LEAD_ROCK": "Outdoor lead climbing",
       "LEAD_ARTIFICIAL": "Indoor lead climbing",
       "MENTAL_PRACTICE": "Mindfulness & mental training",
-      "FINGERBOARD": "Finger strength training"
+      "FINGERBOARD": "Finger strength training",
+      "OTHER_SPORT": "Skiing, running, cycling and more"
     },
     "trainingVolumeLabel": "Training Volume",
     "trainingVolumes": {
@@ -500,6 +516,7 @@
       "workoutTypeRequired": "Please select a workout type",
       "dateRequired": "Please select a date",
       "trainingVolumeRequired": "Please select training volume",
+      "sportRequired": "Please choose a sport",
       "saveTestReminderFailed": "Failed to save test reminder settings",
       "saveTestReminderError": "Error saving test reminder settings",
       "createExerciseFailed": "Failed to create exercise",
@@ -902,6 +919,7 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "inDays": "In {{count}} days",
+    "dayOngoing": "day {{day}}",
     "title": "Training Calendar",
     "loading": "Loading calendar...",
     "clickDateHint": "Tap a day to see its workouts and events, edit or duplicate them, or add new ones.",
@@ -1257,6 +1275,7 @@
     "gym": "Gym Training",
     "gymDescription": "Strength & conditioning",
     "fingerboard": "Fingerboard",
+    "otherSport": "Other sport",
     "fingerboardDescription": "Finger strength training",
     "bouldering": "Bouldering",
     "boulderingDescription": "Power & technique",
@@ -1397,7 +1416,7 @@
       "one": "week",
       "other": "weeks"
     },
-    "streakRule": "{{min}}+ sessions a week · deloads pause it",
+    "streakRule": "{{min}}+ sessions a week · deloads and illness pause it",
     "streakWeeksInRow": {
       "one": "{{count}} week with {{min}}+ sessions. Keep it going!",
       "other": "{{count}} weeks in a row with {{min}}+ sessions. Keep it going!"
@@ -1435,6 +1454,21 @@
     "deloadHint": "A rest period: lighter or no training on these days.",
     "deloadDescription": "Plan & notes",
     "deloadDescriptionPlaceholder": "e.g. 50% volume, no max hangs, mobility only...",
+    "illnessHint": "Leave the end date empty while you're still sick.",
+    "illnessDescription": "Symptoms & notes",
+    "illnessDescriptionPlaceholder": "e.g. fever for 2 days, no appetite, took antibiotics...",
+    "illnessType": "What kind",
+    "illnessTypes": {"COLD": "Cold", "FLU": "Flu", "STOMACH": "Stomach bug", "COVID": "COVID", "FEVER": "Fever", "OTHER": "Other"},
+    "adaptationHint": "Easing back into training: lower load while your body gets used to it again.",
+    "adaptationDescriptionPlaceholder": "e.g. 2 sessions a week, no limit attempts, easy volume only...",
+    "adaptationAfter": "After",
+    "adaptationAfterTypes": {"DELOAD": "Deload", "INJURY": "Injury", "ILLNESS": "Illness", "OTHER": "Other break"},
+    "adaptationAfterLong": {"DELOAD": "After a deload", "INJURY": "After an injury", "ILLNESS": "After an illness", "OTHER": "After a break"},
+    "healedOn": "Healed on",
+    "healedOnHint": "Leave empty while the injury is still ongoing.",
+    "ongoing": "ongoing",
+    "ongoingChip": "Ongoing",
+    "soFar": "so far",
     "title": "Events",
     "addNew": "Add Event",
     "addFirst": "Add First Event",
@@ -1503,6 +1537,8 @@
       "competition": "Competition",
       "trip": "Trip",
       "deload": "Deload",
+      "illness": "Illness",
+      "adaptation": "Adaptation",
       "other": "Other"
     },
     "addFirstEvent": "Add Your First Event",

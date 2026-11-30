@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { EventType, EventFormData, Event, Tag, TripClimbingType, isRangeEventType } from '@/types/event';
+import { EventType, EventFormData, Event, Tag, TripClimbingType, IllnessType, AdaptationAfter, EVENT_TYPES, ILLNESS_TYPES, ADAPTATION_AFTER, isRangeEventType } from '@/types/event';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useCycle } from '@/contexts/CycleContext';
 import { toLocalDateString } from '@/lib/date-utils';
@@ -21,7 +21,9 @@ interface EventFormProps {
   onDelete?: () => void;
 }
 
-const eventTypes: EventType[] = ['INJURY', 'PHYSIO', 'COMPETITION', 'TRIP', 'DELOAD', 'OTHER'];
+const eventTypes: EventType[] = EVENT_TYPES;
+// Range events whose end date may stay empty (still sick)
+const END_OPTIONAL: EventType[] = ['ILLNESS'];
 
 export default function EventForm({ onSubmit, onCancel, initialData, availableTags = [], onCreateTag, isSubmitting = false, defaultDate, onDelete }: EventFormProps) {
   const { t } = useLanguage();
@@ -49,7 +51,13 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
     destination: initialData?.destination || '',
     climbingType: initialData?.climbingType || 'BOULDERING',
     showCountdown: initialData?.showCountdown || false,
+    illnessType: (initialData?.illnessType ?? null) as IllnessType | null,
+    adaptationAfter: (initialData?.adaptationAfter ?? null) as AdaptationAfter | null,
   });
+
+  // Injuries and illnesses log the cycle day they started on
+  const tracksCycleDay = formData.type === 'INJURY' || formData.type === 'ILLNESS';
+  const cycleDate = formData.type === 'ILLNESS' ? formData.tripStartDate : formData.date;
 
   // Get cycle context for calculating cycle day
   let cycleSettings = null
@@ -64,16 +72,16 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
 
   // Calculate cycle day if cycle tracking is enabled and date is set
   const calculatedCycleDay = useMemo(() => {
-    if (formData.type === 'INJURY' && isCycleTrackingEnabled && cycleSettings && formData.date) {
+    if (tracksCycleDay && isCycleTrackingEnabled && cycleSettings && cycleDate) {
       try {
-        const cycleInfo = calculateCycleInfo(cycleSettings, formData.date)
+        const cycleInfo = calculateCycleInfo(cycleSettings, cycleDate)
         return cycleInfo.currentDay
       } catch (error) {
         return undefined
       }
     }
     return undefined
-  }, [formData.type, formData.date, isCycleTrackingEnabled, cycleSettings])
+  }, [tracksCycleDay, cycleDate, isCycleTrackingEnabled, cycleSettings])
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -106,7 +114,7 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
           ? t('events.tripStartDateRequired') || 'Please select a start date for the trip'
           : t('events.startDateRequired');
       }
-      if (!formData.tripEndDate) {
+      if (!formData.tripEndDate && !END_OPTIONAL.includes(formData.type)) {
         newErrors.tripEndDate = formData.type === 'TRIP'
           ? t('events.tripEndDateRequired') || 'Please select an end date for the trip'
           : t('events.endDateRequired');
@@ -114,6 +122,10 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
       if (formData.tripStartDate && formData.tripEndDate && formData.tripStartDate > formData.tripEndDate) {
         newErrors.tripEndDate = t('events.tripEndDateAfterStart') || 'End date must be after start date';
       }
+    }
+    // Injury: optional "healed on" date, not before the injury
+    if (formData.type === 'INJURY' && formData.tripEndDate && formData.date && formData.tripEndDate < formData.date) {
+      newErrors.tripEndDate = t('events.tripEndDateAfterStart') || 'End date must be after start date';
     }
     if (formData.type === 'TRIP' && !formData.destination.trim()) {
       newErrors.destination = t('events.destinationRequired') || 'Please enter a destination';
@@ -131,25 +143,33 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
     }
 
     const isRange = isRangeEventType(formData.type);
+    const isInjury = formData.type === 'INJURY';
+    // An injury gets a range (and so can be ongoing) when it's new or already has one. An older injury
+    // saved without a range stays single-day unless a "healed on" date is entered.
+    const injuryRange = isInjury && (!initialData || !!initialData.tripStartDate || !!formData.tripEndDate);
     const eventData: EventFormData = {
       type: formData.type,
       title: formData.type === 'TRIP' ? `${formData.destination} Trip` : 
              formData.type === 'DELOAD' ? 'Deload' :
+             formData.type === 'ILLNESS' ? 'Illness' :
+             formData.type === 'ADAPTATION' ? 'Adaptation' :
              formData.type === 'INJURY' ? formData.bodyPart || 'Injury' : 
              formData.location || 'Event',
       date: isRange ? formData.tripStartDate : formData.date,
       description: formData.description,
       location: formData.type === 'TRIP' ? formData.destination : 
                 formData.type === 'INJURY' ? formData.bodyPart :
-                formData.type === 'DELOAD' ? '' : formData.location,
+                isRange ? '' : formData.location,
       notes: '', // We're consolidating into description field
       tagIds: formData.tagIds,
       // Cycle tracking for injuries
-      cycleDay: formData.type === 'INJURY' ? formData.cycleDay ?? null : undefined,
-      cycleDayManuallySet: formData.type === 'INJURY' ? formData.cycleDayManuallySet : false,
-      // Trip-specific fields
-      tripStartDate: isRange ? formData.tripStartDate : undefined,
-      tripEndDate: isRange ? formData.tripEndDate : undefined,
+      cycleDay: tracksCycleDay ? formData.cycleDay ?? null : undefined,
+      cycleDayManuallySet: tracksCycleDay ? formData.cycleDayManuallySet : false,
+      // Date range (null clears it, e.g. an illness that is still ongoing)
+      tripStartDate: isRange ? formData.tripStartDate : injuryRange ? formData.date : null,
+      tripEndDate: isRange || injuryRange ? formData.tripEndDate || null : null,
+      illnessType: formData.type === 'ILLNESS' ? formData.illnessType : null,
+      adaptationAfter: formData.type === 'ADAPTATION' ? formData.adaptationAfter : null,
       destination: formData.type === 'TRIP' ? formData.destination : undefined,
       climbingType: formData.type === 'TRIP' ? formData.climbingType : undefined,
       showCountdown: formData.type === 'TRIP' ? formData.showCountdown : undefined,
@@ -176,12 +196,16 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
     formData.type === 'PHYSIO' ? (t('events.physioDescription') || 'Visit Description') :
     formData.type === 'COMPETITION' ? (t('events.competitionDescription') || 'Competition Description') :
     formData.type === 'DELOAD' ? t('events.deloadDescription') :
+    formData.type === 'ILLNESS' ? t('events.illnessDescription') :
+    formData.type === 'ADAPTATION' ? t('events.deloadDescription') :
     (t('events.description') || 'Description');
   const descriptionPlaceholder =
     formData.type === 'INJURY' ? (t('events.injuryDescriptionPlaceholder') || 'Describe the injury, symptoms, causes...') :
     formData.type === 'PHYSIO' ? (t('events.physioDescriptionPlaceholder') || 'Describe the visit, recommendations, progress...') :
     formData.type === 'COMPETITION' ? (t('events.competitionDescriptionPlaceholder') || 'Describe the competition, results, impressions...') :
     formData.type === 'DELOAD' ? t('events.deloadDescriptionPlaceholder') :
+    formData.type === 'ILLNESS' ? t('events.illnessDescriptionPlaceholder') :
+    formData.type === 'ADAPTATION' ? t('events.adaptationDescriptionPlaceholder') :
     (t('events.eventDescriptionPlaceholder') || 'Enter event description...');
 
   return (
@@ -278,8 +302,89 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
           </div>
         )}
 
-        {/* Cycle day — injuries */}
+        {/* Injury: optional "healed on" date; empty = still ongoing */}
         {formData.type === 'INJURY' && (
+          <div>
+            <Label htmlFor="event-injury-end">{t('events.healedOn')}</Label>
+            <Input
+              id="event-injury-end"
+              type="date"
+              value={formData.tripEndDate}
+              min={formData.date || undefined}
+              onChange={(e) => updateFormData('tripEndDate', e.target.value)}
+              aria-invalid={!!errors.tripEndDate}
+            />
+            <FieldError>{errors.tripEndDate}</FieldError>
+            <p className="mt-1 text-[13px] text-uc-text-muted">{t('events.healedOnHint')}</p>
+          </div>
+        )}
+
+        {/* Date range — trips, deloads, illnesses, adaptations */}
+        {isRangeEventType(formData.type) && (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="event-trip-start">
+                {formData.type === 'TRIP' ? t('events.tripStartDate') || 'Trip Start Date' : t('events.startDate')} *
+              </Label>
+              <Input
+                id="event-trip-start"
+                type="date"
+                value={formData.tripStartDate}
+                onChange={(e) => updateFormData('tripStartDate', e.target.value)}
+                aria-invalid={!!errors.tripStartDate}
+              />
+              <FieldError>{errors.tripStartDate}</FieldError>
+            </div>
+            <div>
+              <Label htmlFor="event-trip-end">
+                {formData.type === 'TRIP' ? t('events.tripEndDate') || 'Trip End Date' : t('events.endDate')}
+                {END_OPTIONAL.includes(formData.type) ? '' : ' *'}
+              </Label>
+              <Input
+                id="event-trip-end"
+                type="date"
+                value={formData.tripEndDate}
+                onChange={(e) => updateFormData('tripEndDate', e.target.value)}
+                aria-invalid={!!errors.tripEndDate}
+              />
+              <FieldError>{errors.tripEndDate}</FieldError>
+            </div>
+          </div>
+        )}
+        {formData.type === 'DELOAD' && (
+          <p className="-mt-2 text-[13px] text-uc-text-muted">{t('events.deloadHint')}</p>
+        )}
+        {formData.type === 'ILLNESS' && (
+          <p className="-mt-2 text-[13px] text-uc-text-muted">{t('events.illnessHint')}</p>
+        )}
+        {formData.type === 'ADAPTATION' && (
+          <p className="-mt-2 text-[13px] text-uc-text-muted">{t('events.adaptationHint')}</p>
+        )}
+
+        {/* Illness: what kind */}
+        {formData.type === 'ILLNESS' && (
+          <ChoiceChips
+            legend={t('events.illnessType')}
+            options={ILLNESS_TYPES.map((value) => ({ value, label: t(`events.illnessTypes.${value}`) }))}
+            value={formData.illnessType}
+            onChange={(value) => updateFormData('illnessType', value)}
+          />
+        )}
+
+        {/* Adaptation: what it follows */}
+        {formData.type === 'ADAPTATION' && (
+          <ChoiceChips
+            legend={t('events.adaptationAfter')}
+            options={ADAPTATION_AFTER.map((value) => ({ value, label: t(`events.adaptationAfterTypes.${value}`) }))}
+            value={formData.adaptationAfter}
+            onChange={(value) => updateFormData('adaptationAfter', value)}
+          />
+        )}
+
+
+
+        {/* Cycle day — injuries and illnesses */}
+        {tracksCycleDay && (
           <div>
             <Label htmlFor="event-cycle-day" className="flex items-center gap-1.5">
               {t('events.cycleDay') || 'Cycle Day'}
@@ -336,41 +441,6 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
               </div>
             </div>
           </div>
-        )}
-
-        {/* Date range — trips and deloads */}
-        {isRangeEventType(formData.type) && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="event-trip-start">
-                {formData.type === 'TRIP' ? t('events.tripStartDate') || 'Trip Start Date' : t('events.startDate')} *
-              </Label>
-              <Input
-                id="event-trip-start"
-                type="date"
-                value={formData.tripStartDate}
-                onChange={(e) => updateFormData('tripStartDate', e.target.value)}
-                aria-invalid={!!errors.tripStartDate}
-              />
-              <FieldError>{errors.tripStartDate}</FieldError>
-            </div>
-            <div>
-              <Label htmlFor="event-trip-end">
-                {formData.type === 'TRIP' ? t('events.tripEndDate') || 'Trip End Date' : t('events.endDate')} *
-              </Label>
-              <Input
-                id="event-trip-end"
-                type="date"
-                value={formData.tripEndDate}
-                onChange={(e) => updateFormData('tripEndDate', e.target.value)}
-                aria-invalid={!!errors.tripEndDate}
-              />
-              <FieldError>{errors.tripEndDate}</FieldError>
-            </div>
-          </div>
-        )}
-        {formData.type === 'DELOAD' && (
-          <p className="-mt-2 text-[13px] text-uc-text-muted">{t('events.deloadHint')}</p>
         )}
 
         {/* Trip */}
@@ -442,5 +512,37 @@ export default function EventForm({ onSubmit, onCancel, initialData, availableTa
         )}
       </form>
     </BottomSheet>
+  );
+}
+
+/** Single-choice chips; tapping the selected one clears it (the field is optional). */
+function ChoiceChips<T extends string>({ legend, options, value, onChange }: {
+  legend: string;
+  options: { value: T; label: string }[];
+  value: T | null;
+  onChange: (value: T | null) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-[11px] font-bold uppercase leading-[14px] tracking-[0.08em] text-uc-text-muted">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const selected = value === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(selected ? null : option.value)}
+              className={`min-h-11 rounded-uc-chip border-2 px-3 text-sm font-bold transition-colors ${
+                selected ? 'border-uc-primary bg-uc-primary-container text-uc-text' : 'border-uc-border bg-uc-surface text-uc-text-muted hover:border-uc-text-muted'
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

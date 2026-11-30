@@ -10,7 +10,7 @@ import { useNotifications } from '@/contexts/NotificationContext'
 import { OfflineWorkoutForm } from '@/components/OfflineWorkoutForm'
 import { MessagesPanel } from '@/components/MessagesPanel'
 import { Event } from '@/types/event'
-import { Workout } from '@/types/workout'
+import { Workout, sportName, sportSummary } from '@/types/workout'
 import { PlannedSession } from '@/types/plan'
 import AuthGuard from '@/components/AuthGuard'
 import QuickLogModal, { QuickLogData } from '@/components/QuickLogModal'
@@ -21,7 +21,7 @@ import { useConfirmation } from '@/hooks/useConfirmation'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { localDayNumber, storedDayNumber, toLocalDateString, toStoredDateString } from '@/lib/date-utils'
 import { STREAK_MIN_SESSIONS, weeklyStreaks } from '@/lib/streak'
-import { currentDeload, deloadDayNumbers } from '@/lib/deload'
+import { currentDeload, restDayNumbers } from '@/lib/deload'
 import { useCycle } from '@/contexts/CycleContext'
 import { CyclePhase, getPhaseRanges } from '@/lib/cycle-utils'
 import {
@@ -160,7 +160,7 @@ function DashboardContent() {
           // Calculate streak
           // Weeks in a row with 3+ sessions (from the newest 100 workouts loaded here)
           // Deload weeks pause the streak instead of breaking it
-          setStreak(weeklyStreaks(workouts, undefined, undefined, deloadDayNumbers(allEvents)).current)
+          setStreak(weeklyStreaks(workouts, undefined, undefined, restDayNumbers(allEvents)).current)
         }
       } catch (error) {
         console.error('Error fetching dashboard data:', error)
@@ -441,15 +441,17 @@ function DashboardContent() {
                   // Get workout details summary
                   const exercisesCount = (workout as any).workoutExercises?.length || 0
                   const hangsCount = (workout as any).fingerboardHangs?.length || 0
+                  const sportStats = sportSummary(workout)
                   const detailsText = exercisesCount > 0 ? tPlural('workouts.exercisesCount', exercisesCount)
                     : hangsCount > 0 ? tPlural('workouts.hangsCount', hangsCount)
+                    : sportStats ? sportStats
                     : t('dashboard.quickLog') || 'Quick log'
 
                   return (
                     <Link key={workout.id} href="/workouts" className="block rounded-uc-card hover:brightness-110 transition">
                       <SessionRow
                         workoutType={workout.type}
-                        title={t(`workouts.workoutTypes.${workout.type}`) || workout.type}
+                        title={sportName(workout, t) ?? (t(`workouts.workoutTypes.${workout.type}`) || workout.type)}
                         meta={<span className="uc-num">{new Date(workout.startTime).toLocaleDateString()} · {detailsText}</span>}
                         trailing={workout.trainingVolume && <TrBadge>{workout.trainingVolume}</TrBadge>}
                       />
@@ -491,7 +493,10 @@ function DashboardContent() {
                     </span>
                     <div className="min-w-0">
                       <div className="text-[15px] font-extrabold truncate">
-                        {event.type === 'TRIP' ? event.destination : event.type === 'DELOAD' ? t('events.types.deload') : event.title}
+                        {event.type === 'TRIP' ? event.destination
+                          : event.type === 'DELOAD' || event.type === 'ADAPTATION' ? t(`events.types.${eventTypeMeta(event.type).key}`)
+                          : event.type === 'ILLNESS' ? (event.illnessType ? t(`events.illnessTypes.${event.illnessType}`) : t('events.types.illness'))
+                          : event.title}
                       </div>
                       <div className="text-[13px] font-medium text-uc-text-muted uc-num">
                         {new Date(event.date).toLocaleDateString()}
@@ -676,7 +681,8 @@ function DashboardContent() {
                 notes: '',
                 details: { 
                   quickLog: true,
-                  ...(data.protocolId && { protocolId: data.protocolId })
+                  ...(data.protocolId && { protocolId: data.protocolId }),
+                  ...(data.sport && { sport: data.sport })
                 },
               }),
             })
@@ -714,6 +720,8 @@ const eventTone: Record<string, string> = {
   COMPETITION: 'border-uc-accent-text text-uc-accent-text',
   TRIP: 'border-uc-success text-uc-success',
   DELOAD: 'border-uc-tag-5 text-uc-tag-5',
+  ILLNESS: 'border-uc-tag-8 text-uc-tag-8',
+  ADAPTATION: 'border-uc-tag-6 text-uc-tag-6',
   OTHER: 'border-uc-border text-uc-text-muted',
 }
 

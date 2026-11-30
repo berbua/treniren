@@ -28,6 +28,7 @@ const typeLabelKey: Record<string, string> = {
   LEAD_ARTIFICIAL: 'leadArtificial',
   MENTAL_PRACTICE: 'mentalPractice',
   FINGERBOARD: 'fingerboard',
+  OTHER_SPORT: 'otherSport',
 };
 
 export const GoalProgressDisplay = ({ goalId, goalType }: GoalProgressDisplayProps) => {

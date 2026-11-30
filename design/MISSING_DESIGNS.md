@@ -149,6 +149,36 @@ Log workout — lead climbing, Calendar (dark + light), Cycle, Statistics.
   tag frequency, Gym variation frequency); totals and percentages still count everything. Weekly volume: deload weeks
   are blue bars, named in the tooltip, not in "Avg per week", with a note under the chart.
 
+### Illness, adaptation and injury ranges (user request 2026-11-30, no design)
+- New event type **Illness**: icon thermometer, colour cyan `--uc-tag-8`. Form: kind chips (Cold, Flu, Stomach bug,
+  COVID, Fever, Other; optional, stored in `illnessType`), start date (required) + end date (optional: empty = still
+  sick), cycle day like injuries, "Symptoms & notes". Card title = the kind; "12 Nov – ongoing" chip + "Ongoing" badge,
+  "N days so far".
+- New event type **Adaptation** (easing back in after a deload / injury / illness / other break): icon stepping-up line
+  with arrow, colour lime `--uc-tag-6`. Date range required, optional "After" chips (stored in `adaptationAfter`). Card
+  title = date range, "After an injury" line, "N days".
+- **Injuries** get an optional "Healed on" date; empty = ongoing. Injuries saved before this have no range and stay
+  single-day (editing one without filling "Healed on" keeps it that way).
+- Calendar: every multi-day event draws a line along the bottom of each day, stacked bottom-up: trip (solid green),
+  deload (dashed blue), adaptation (dotted lime), illness (solid cyan), injury (solid red). Injury / illness badge
+  only on the first day. Ongoing ones run up to today; day rows read "Flu day 3" (ongoing) or "Flu 3/5".
+- **Streak and per-week averages**: illness days count like deload days (pause the streak, left out of averages);
+  adaptation days count as normal training days. Weekly volume chart still marks deload weeks only.
+- **Stats**: new "Illnesses" section (when there are any in the range): count, sick days in the range, days since last;
+  with cycle tracking, illnesses per cycle phase (by the day they started), counted separately from injuries. No
+  notification like the injury one.
+- Migration `20261130_add_illness_adaptation_other_sport` (also adds `WorkoutType.OTHER_SPORT`).
+
+### Other sports workout type (user request 2026-11-30, no design)
+- New workout type **Other sport** (`OTHER_SPORT`): lavender `--uc-workout-sport` (dark #C4A8EE / light #5B3579),
+  pulse-line icon. Form: sport chips (Skiing, Ski touring, Running, Cycling, Hiking, Swimming, Yoga, Other + name;
+  required), TR volume (required, counts in weekly volume), optional Time (min) / Distance (km) / Elevation (m), all in
+  `workout.details`. No climbing sections.
+- Cards and lists show the sport name ("Skiing") instead of "Other sport", and a "90 min · 12 km · 800 m" chip / line.
+- Quick log: Other sport tile with optional sport chips and TR. Plan import accepts OTHER_SPORT and aliases
+  (running/bieganie, ski/narty, bike/rower, …).
+- Left out of climbing-only stats (grades, sectors, falls) by the existing climbing type lists.
+
 ### Calendar
 - **Upcoming events list** (decision 33, built 2026-11-12, no mock): "Upcoming events" section under the legend card
   (right column on `lg`): the next 5 events from today, trips while they last; follows the event filters. Row = event

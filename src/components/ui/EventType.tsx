@@ -18,6 +18,8 @@ export const EVENT_TYPE_META: Record<EventType, EventTypeMeta> = {
   COMPETITION: { key: 'competition', icon: 'event-competition', border: 'border-uc-accent-text', text: 'text-uc-accent-text', tint: 'bg-uc-warning-bg' },
   TRIP: { key: 'trip', icon: 'event-trip', border: 'border-uc-success', text: 'text-uc-success', tint: 'bg-uc-success-bg' },
   DELOAD: { key: 'deload', icon: 'event-deload', border: 'border-uc-tag-5', text: 'text-uc-tag-5', tint: 'bg-uc-tag-5/15' },
+  ILLNESS: { key: 'illness', icon: 'event-illness', border: 'border-uc-tag-8', text: 'text-uc-tag-8', tint: 'bg-uc-tag-8/15' },
+  ADAPTATION: { key: 'adaptation', icon: 'event-adaptation', border: 'border-uc-tag-6', text: 'text-uc-tag-6', tint: 'bg-uc-tag-6/15' },
   OTHER: { key: 'other', icon: 'event-other', border: 'border-uc-text-muted', text: 'text-uc-text-muted', tint: 'bg-uc-elevated' },
 }
 

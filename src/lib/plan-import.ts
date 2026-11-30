@@ -22,7 +22,7 @@ export interface PlanRowError {
 
 export const MAX_PLAN_ROWS = 100
 
-const WORKOUT_TYPES: WorkoutType[] = ['GYM', 'BOULDERING', 'CIRCUITS', 'LEAD_ROCK', 'LEAD_ARTIFICIAL', 'MENTAL_PRACTICE', 'FINGERBOARD']
+const WORKOUT_TYPES: WorkoutType[] = ['GYM', 'BOULDERING', 'CIRCUITS', 'LEAD_ROCK', 'LEAD_ARTIFICIAL', 'MENTAL_PRACTICE', 'FINGERBOARD', 'OTHER_SPORT']
 
 // Friendly names Claude (or a person) might write instead of the enum value
 const TYPE_ALIASES: Record<string, WorkoutType> = {
@@ -35,6 +35,27 @@ const TYPE_ALIASES: Record<string, WorkoutType> = {
   MENTAL: 'MENTAL_PRACTICE',
   HANGBOARD: 'FINGERBOARD',
   STRENGTH: 'GYM',
+  // Other sports (EN / PL)
+  SPORT: 'OTHER_SPORT',
+  CROSS_TRAINING: 'OTHER_SPORT',
+  RUN: 'OTHER_SPORT',
+  RUNNING: 'OTHER_SPORT',
+  BIEGANIE: 'OTHER_SPORT',
+  SKI: 'OTHER_SPORT',
+  SKIING: 'OTHER_SPORT',
+  SKI_TOURING: 'OTHER_SPORT',
+  NARTY: 'OTHER_SPORT',
+  SKITURY: 'OTHER_SPORT',
+  BIKE: 'OTHER_SPORT',
+  CYCLING: 'OTHER_SPORT',
+  ROWER: 'OTHER_SPORT',
+  HIKE: 'OTHER_SPORT',
+  HIKING: 'OTHER_SPORT',
+  SWIM: 'OTHER_SPORT',
+  SWIMMING: 'OTHER_SPORT',
+  PLYWANIE: 'OTHER_SPORT',
+  YOGA: 'OTHER_SPORT',
+  JOGA: 'OTHER_SPORT',
 }
 
 export const PLAN_CSV_HEADER = 'date,type,title,volume,notes'
@@ -47,7 +68,7 @@ ${PLAN_CSV_HEADER}
 2026-11-17,BOULDERING,Limit bouldering,TR4,"4x4 on 7a+, 3 min rest"
 
 - date: YYYY-MM-DD
-- type: one of ${WORKOUT_TYPES.join(', ')} (LEAD_ARTIFICIAL = lead on an indoor wall)
+- type: one of ${WORKOUT_TYPES.join(', ')} (LEAD_ARTIFICIAL = lead on an indoor wall; OTHER_SPORT = running, skiing, cycling etc., name the sport in the title)
 - title: short session name
 - volume: TR1 (very light) to TR5 (maximum), or empty
 - notes: the session details; put the field in double quotes if it contains a comma
