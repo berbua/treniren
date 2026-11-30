@@ -587,7 +587,6 @@ class StatisticsService {
   ): StatisticsData {
     const timeRange = this.getTimeRange(timeframe, customRange, workouts, events);
     const filteredWorkouts = this.filterWorkoutsByTimeRange(workouts, timeRange);
-    const filteredEvents = Array.isArray(events) ? events.filter(event => this.isInTimeRange(event.date, timeRange)) : [];
     // All deloads and illnesses (not only those starting in the range): they pause the streak and are left out of per-week averages
     const deloadDays = restDayNumbers(Array.isArray(events) ? events : []);
 
@@ -599,8 +598,9 @@ class StatisticsService {
       trainingVolumes: this.calculateTrainingVolumeStats(filteredWorkouts),
       mentalSessions: this.calculateMentalSessionStats(filteredWorkouts),
       falls: this.calculateFallsStats(filteredWorkouts),
-      injuryCycle: this.calculateInjuryCycleStats(filteredEvents, cycleSettings),
-      illnessCycle: this.calculateInjuryCycleStats(filteredEvents, cycleSettings, 'ILLNESS'),
+      // Cycle-phase patterns use the whole history (like the cycle page and calendar), not just the selected range
+      injuryCycle: this.calculateInjuryCycleStats(Array.isArray(events) ? events : [], cycleSettings),
+      illnessCycle: this.calculateInjuryCycleStats(Array.isArray(events) ? events : [], cycleSettings, 'ILLNESS'),
       sickDays: this.countDaysInRange(sickDayNumbers(Array.isArray(events) ? events : []), timeRange),
     };
   }

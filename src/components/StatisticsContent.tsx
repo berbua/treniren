@@ -480,7 +480,7 @@ export const StatisticsContent = () => {
 
           {/* Injury Cycle Analysis */}
           {isCycleTrackingEnabled && injuryCycle && (
-            <Section title={t('stats.injuriesByPhase') || 'Injuries by cycle phase'}>
+            <Section title={t('stats.injuriesByPhase') || 'Injuries by cycle phase'} subtitle={t('stats.allHistoryNote')}>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <InjuryTile value={injuryCycle.totalInjuries} label={t('stats.totalInjuries') || 'Injuries'} />
                 {injuryCycle.totalInjuries > 0 ? (
@@ -567,7 +567,7 @@ export const StatisticsContent = () => {
 
           {/* Illnesses: how often and how long, and (with cycle tracking) in which phase they start */}
           {illnessCycle && illnessCycle.totalInjuries > 0 && (
-            <Section title={t('stats.illnesses')}>
+            <Section title={t('stats.illnesses')} subtitle={t('stats.allHistoryNote')}>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 <InjuryTile value={illnessCycle.totalInjuries} label={t('stats.totalIllnesses')} />
                 <InjuryTile value={statsData.sickDays} label={t('stats.sickDays')} />
