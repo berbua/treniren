@@ -19,6 +19,47 @@ export interface CycleSettings {
   cycleLength: number // days
   lastPeriodDate: Date
   timezone: string
+  /**
+   * Start dates of logged periods. With them, past days are counted from the real period before them
+   * (and phases use that cycle's real length) instead of being projected back from lastPeriodDate.
+   */
+  periodStarts?: (Date | string)[]
+}
+
+// A gap between two logged periods longer than this many cycle lengths is probably a period that wasn't
+// logged, not one long cycle: such gaps are projected with the usual cycle length instead.
+const MAX_KNOWN_CYCLE_FACTOR = 1.5
+const MIN_KNOWN_CYCLE_DAYS = 15
+
+// Stored period dates are UTC midnight; rounding also handles older values saved as local midnight
+const periodDayNumber = (value: Date | string) => Math.round(new Date(value).getTime() / DAY_MS)
+
+/**
+ * Which cycle a day falls in: its first day, its length, and whether that length is known
+ * (both ends logged) or assumed (the usual cycle length, repeating).
+ */
+function findCycle(settings: CycleSettings, targetDay: number, cycleLength: number) {
+  const starts = Array.from(new Set([
+    periodDayNumber(settings.lastPeriodDate),
+    ...(settings.periodStarts ?? []).map(periodDayNumber),
+  ])).sort((a, b) => a - b)
+
+  // Latest logged start on or before the day; before the first one, project back from the first
+  let index = -1
+  for (let i = 0; i < starts.length; i++) if (starts[i] <= targetDay) index = i
+  const anchor = starts[Math.max(index, 0)]
+  const next = index >= 0 ? starts[index + 1] : undefined
+  const knownLength = next !== undefined ? next - anchor : undefined
+
+  if (knownLength !== undefined && knownLength >= MIN_KNOWN_CYCLE_DAYS && knownLength <= cycleLength * MAX_KNOWN_CYCLE_FACTOR) {
+    return { cycleStartDay: anchor, length: knownLength }
+  }
+  // Repeat the usual length from the nearest logged start (before or after the day): the projection
+  // drifts with every cycle it spans, so the closer the better. Also correct for days before the anchor.
+  const nearest = next !== undefined && next - targetDay < targetDay - anchor ? next : anchor
+  const daysSince = targetDay - nearest
+  const offset = ((daysSince % cycleLength) + cycleLength) % cycleLength
+  return { cycleStartDay: targetDay - offset, length: cycleLength }
 }
 
 // Default cycle length from the app planning document
@@ -63,26 +104,23 @@ export function getPhaseRanges(cycleLength: number = DEFAULT_CYCLE_LENGTH): Phas
 export function calculateCycleInfo(settings: CycleSettings, targetDate?: Date | string): CycleInfo {
   const cycleLength = settings.cycleLength > 0 ? settings.cycleLength : DEFAULT_CYCLE_LENGTH
 
-  // lastPeriodDate is stored as UTC midnight. Rounding to the nearest midnight also handles older values
-  // that were saved as local midnight (22:00/23:00 UTC the previous day).
-  const lastPeriodDay = Math.round(new Date(settings.lastPeriodDate).getTime() / DAY_MS)
   const targetDay = typeof targetDate === 'string' ? storedDayNumber(targetDate) : localDayNumber(targetDate ?? new Date())
 
-  const daysSinceLastPeriod = targetDay - lastPeriodDay
+  // The cycle this day is in: between two logged periods it has their real length, otherwise the usual one
+  const { cycleStartDay, length } = findCycle(settings, targetDay, cycleLength)
 
-  // Current cycle day (1-based), also correct for dates before the last period
-  const currentDay = ((daysSinceLastPeriod % cycleLength) + cycleLength) % cycleLength + 1
+  // Current cycle day (1-based)
+  const currentDay = targetDay - cycleStartDay + 1
 
-  // Start of the cycle the target day is in, so predictions always point to the upcoming period/ovulation
-  const cycleStartDay = targetDay - (currentDay - 1)
-  const ovulationDay = Math.max(cycleLength - LUTEAL_LENGTH, 2)
-  const nextPeriodDate = toLocalMidnight(cycleStartDay + cycleLength)
+  // Predictions point to the upcoming period/ovulation of that cycle
+  const ovulationDay = Math.max(length - LUTEAL_LENGTH, 2)
+  const nextPeriodDate = toLocalMidnight(cycleStartDay + length)
   const nextOvulationDay = currentDay <= ovulationDay
     ? cycleStartDay + ovulationDay - 1
-    : cycleStartDay + cycleLength + ovulationDay - 1
+    : cycleStartDay + length + ovulationDay - 1
   const nextOvulationDate = toLocalMidnight(nextOvulationDay)
 
-  const phaseInfo = getPhaseInfo(currentDay, cycleLength)
+  const phaseInfo = getPhaseInfo(currentDay, length)
 
   return {
     currentDay,
@@ -193,4 +231,19 @@ export function getDefaultCycleSettings(): CycleSettings {
     lastPeriodDate: typeof window !== 'undefined' ? new Date() : new Date('2024-01-15T00:00:00.000Z'),
     timezone: typeof window !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'UTC',
   }
+}
+
+/**
+ * Cycle day and phase of an event (injury, illness): a cycle day entered by hand wins (its phase uses the
+ * usual cycle length); otherwise both come from the event's date.
+ */
+export function eventCyclePosition(
+  settings: CycleSettings,
+  event: { date: string | Date; cycleDay?: number | null; cycleDayManuallySet?: boolean },
+): { cycleDay: number; phase: CyclePhase } {
+  if (event.cycleDayManuallySet && event.cycleDay) {
+    return { cycleDay: event.cycleDay, phase: getPhaseForCycleDay(event.cycleDay, settings.cycleLength) }
+  }
+  const info = calculateCycleInfo(settings, new Date(event.date).toISOString().slice(0, 10))
+  return { cycleDay: info.currentDay, phase: info.phase }
 }

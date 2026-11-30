@@ -7,10 +7,10 @@ import { statisticsService, StatisticsData, TimeFrame } from '@/lib/statistics-s
 import { Workout, Tag, WorkoutType } from '@/types/workout';
 import { Event } from '@/types/event';
 import { useCycle } from '@/contexts/CycleContext';
-import { CyclePhase, getPhaseDisplayName, getPhaseDayRange } from '@/lib/cycle-utils';
+import { CyclePhase, CycleSettings, eventCyclePosition, getPhaseDisplayName, getPhaseDayRange } from '@/lib/cycle-utils';
 import { useNotifications } from '@/contexts/NotificationContext';
 import { STREAK_MIN_SESSIONS } from '@/lib/streak';
-import { deloadDayNumbers, restDayNumbers } from '@/lib/deload';
+import { deloadDayNumbers, eventDayRange, isOngoingEvent, restDayNumbers } from '@/lib/deload';
 import { localDayNumber, storedDayNumber } from '@/lib/date-utils';
 import { WeeklyVolumeChart } from './WeeklyVolumeChart';
 import { StatsFingerboardTests } from './StatsFingerboardTests';
@@ -72,6 +72,11 @@ export const StatisticsContent = () => {
   const [events, setEvents] = useState<Event[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  // Which list is open under the Injuries / Illnesses count
+  const [openList, setOpenList] = useState<'INJURY' | 'ILLNESS' | null>(null);
+  const injuryEvents = useMemo(() => events.filter(e => e.type === 'INJURY'), [events]);
+  const illnessEvents = useMemo(() => events.filter(e => e.type === 'ILLNESS'), [events]);
+  const toggleList = (type: 'INJURY' | 'ILLNESS') => setOpenList(current => (current === type ? null : type));
   const [gratitudeFilter, setGratitudeFilter] = useState<'all' | 'gratitude' | 'improvements'>('all');
   const [variationFrequencyPeriod, setVariationFrequencyPeriod] = useState<FrequencyPeriod>('month');
   
@@ -482,7 +487,12 @@ export const StatisticsContent = () => {
           {isCycleTrackingEnabled && injuryCycle && (
             <Section title={t('stats.injuriesByPhase') || 'Injuries by cycle phase'} subtitle={t('stats.allHistoryNote')}>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <InjuryTile value={injuryCycle.totalInjuries} label={t('stats.totalInjuries') || 'Injuries'} />
+                <InjuryTile
+                  value={injuryCycle.totalInjuries}
+                  label={t('stats.totalInjuries') || 'Injuries'}
+                  expanded={injuryCycle.totalInjuries > 0 ? openList === 'INJURY' : undefined}
+                  onClick={injuryCycle.totalInjuries > 0 ? () => toggleList('INJURY') : undefined}
+                />
                 {injuryCycle.totalInjuries > 0 ? (
                   <>
                     <InjuryTile value={injuryCycle.daysSinceLastInjury} label={t('stats.daysSinceLast')} />
@@ -495,6 +505,9 @@ export const StatisticsContent = () => {
                   </p>
                 )}
               </div>
+              {openList === 'INJURY' && (
+                <EventShortlist id="injury-list" events={injuryEvents} cycleSettings={cycleSettings} t={t} locale={locale} />
+              )}
 
               {/* Cycle Phase Breakdown */}
               {injuryCycle.totalInjuries > 0 && (
@@ -569,10 +582,18 @@ export const StatisticsContent = () => {
           {illnessCycle && illnessCycle.totalInjuries > 0 && (
             <Section title={t('stats.illnesses')} subtitle={t('stats.allHistoryNote')}>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <InjuryTile value={illnessCycle.totalInjuries} label={t('stats.totalIllnesses')} />
+                <InjuryTile
+                  value={illnessCycle.totalInjuries}
+                  label={t('stats.totalIllnesses')}
+                  expanded={openList === 'ILLNESS'}
+                  onClick={() => toggleList('ILLNESS')}
+                />
                 <InjuryTile value={statsData.sickDays} label={t('stats.sickDays')} />
                 <InjuryTile value={illnessCycle.daysSinceLastInjury} label={t('stats.daysSinceLastIllness')} />
               </div>
+              {openList === 'ILLNESS' && (
+                <EventShortlist id="illness-list" events={illnessEvents} cycleSettings={isCycleTrackingEnabled ? cycleSettings : null} t={t} locale={locale} />
+              )}
               {isCycleTrackingEnabled && (
                 <>
                   <Overline className="mt-5 mb-2">{t('stats.illnessesPerPhase')}</Overline>
@@ -674,9 +695,83 @@ export const StatisticsContent = () => {
   );
 };
 
-const InjuryTile = ({ value, label }: { value: number; label: ReactNode }) => (
-  <div className="rounded-xl bg-uc-elevated p-3">
-    <p className="text-[22px] font-extrabold leading-7 text-uc-text uc-num">{value}</p>
-    <p className="text-[13px] font-semibold text-uc-text-muted">{label}</p>
-  </div>
-);
+const InjuryTile = ({ value, label, onClick, expanded }: { value: number; label: ReactNode; onClick?: () => void; expanded?: boolean }) => {
+  const content = (
+    <>
+      <p className="text-[22px] font-extrabold leading-7 text-uc-text uc-num">{value}</p>
+      <p className="text-[13px] font-semibold text-uc-text-muted">{label}</p>
+    </>
+  );
+  if (!onClick) return <div className="rounded-xl bg-uc-elevated p-3">{content}</div>;
+  // Tappable: opens the list of those events below the tiles
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      className={`relative rounded-xl border-2 bg-uc-elevated p-3 text-left transition-colors ${
+        expanded ? 'border-uc-primary' : 'border-transparent hover:border-uc-border'
+      }`}
+    >
+      {content}
+      <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} className="absolute right-2 top-2 text-uc-text-muted" />
+    </button>
+  );
+};
+
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+/** Injuries or illnesses, newest first: dates (or "– ongoing"), name, and the cycle phase they started in. */
+function EventShortlist({ id, events, cycleSettings, t, locale }: {
+  id: string;
+  events: Event[];
+  cycleSettings: CycleSettings | null;
+  t: Translate;
+  locale: string;
+}) {
+  const formatDay = (value: string, withYear: boolean) =>
+    new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+  const rows = [...events]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((event) => {
+      const ongoing = isOngoingEvent(event);
+      const range = eventDayRange(event);
+      const start = event.tripStartDate ?? event.date;
+      const dates = ongoing
+        ? `${formatDay(start, true)} – ${t('events.ongoing')}`
+        : event.tripEndDate && range && range.end > range.start
+          ? `${formatDay(start, false)} – ${formatDay(event.tripEndDate, true)}`
+          : formatDay(event.date, true);
+      const name = event.type === 'ILLNESS'
+        ? (event.illnessType ? t(`events.illnessTypes.${event.illnessType}`) : t('events.types.illness'))
+        : event.title;
+      // Same cycle day as the stats: the one entered by hand, otherwise calculated from the start date
+      const position = cycleSettings ? eventCyclePosition(cycleSettings, event) : null;
+      const phase: CyclePhase | null = position?.phase ?? null;
+      const cycleDay = position?.cycleDay ?? null;
+      return { event, ongoing, dates, name, phase, cycleDay };
+    });
+
+  return (
+    <ul id={id} className="mt-3 divide-y divide-uc-border rounded-xl border border-uc-border">
+      {rows.map(({ event, ongoing, dates, name, phase, cycleDay }) => (
+        <li key={event.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5">
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-bold text-uc-text break-words">{name}</p>
+            <p className="text-[13px] font-semibold text-uc-text-muted uc-num">{dates}</p>
+          </div>
+          {ongoing && (
+            <span className="inline-flex min-h-7 items-center rounded-uc-chip bg-uc-warning-bg px-2 text-[12px] font-bold text-uc-warning">
+              {t('events.ongoingChip')}
+            </span>
+          )}
+          {phase && (
+            <span className={`inline-flex min-h-7 items-center rounded-uc-chip px-2 text-[12px] font-bold text-uc-text uc-num ${phaseBandBg[phase]}`}>
+              {t(`cycle.phases.${phaseTranslationKey[phase]}`)} · {t('events.cycleDay')} {cycleDay}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

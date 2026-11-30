@@ -4,7 +4,7 @@ import { Workout, WorkoutType, TrainingVolume, Tag } from '@/types/workout';
 import { Event } from '@/types/event';
 import { weeklyStreaks } from './streak';
 import { restDayNumbers, sickDayNumbers } from './deload';
-import { calculateCycleInfo, CycleSettings, getPhaseForCycleDay } from '@/lib/cycle-utils';
+import { CycleSettings, eventCyclePosition, getPhaseForCycleDay } from '@/lib/cycle-utils';
 
 export type TimeFrame = '1week' | '4weeks' | '1month' | '3months' | '6months' | '1year' | 'all' | 'custom';
 
@@ -453,13 +453,11 @@ class StatisticsService {
 
     injuryEvents.forEach(event => {
       const injuryDate = new Date(event.date);
-      // A cycle day the user entered wins over the one calculated from the date (stored date string = that calendar day)
-      const cycleDay = event.cycleDayManuallySet && event.cycleDay
-        ? event.cycleDay
-        : calculateCycleInfo(cycleSettings, toStoredDateString(event.date)).currentDay;
+      // A cycle day the user entered wins over the one calculated from the date (logged periods when available)
+      const { cycleDay, phase } = eventCyclePosition(cycleSettings, event);
       
       // Count by phase
-      switch (getPhaseForCycleDay(cycleDay, cycleSettings.cycleLength)) {
+      switch (phase) {
         case 'menstrual':
           injuriesByPhase.menstrual++;
           break;

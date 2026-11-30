@@ -17,6 +17,18 @@ interface CycleContextType {
 
 const CycleContext = createContext<CycleContextType | undefined>(undefined)
 
+// Start dates of the logged periods: past cycle days are counted from them (see calculateCycleInfo)
+async function fetchPeriodStarts(): Promise<string[]> {
+  try {
+    const response = await fetch('/api/periods', { credentials: 'include' })
+    if (!response.ok) return []
+    const periods: { startDate: string }[] = await response.json()
+    return Array.isArray(periods) ? periods.map(period => period.startDate) : []
+  } catch {
+    return []
+  }
+}
+
 export function CycleProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession()
   const [cycleSettings, setCycleSettingsState] = useState<CycleSettings | null>(null)
@@ -53,7 +65,8 @@ export function CycleProvider({ children }: { children: React.ReactNode }) {
             const settings = {
               cycleLength: profile.cycleAvgLengthDays || 28,
               lastPeriodDate: new Date(profile.lastPeriodDate),
-              timezone: profile.timezone || 'Europe/Warsaw'
+              timezone: profile.timezone || 'Europe/Warsaw',
+              periodStarts: await fetchPeriodStarts(),
             }
             setCycleSettingsState(settings)
             setIsCycleTrackingEnabled(true)
@@ -101,7 +114,8 @@ export function CycleProvider({ children }: { children: React.ReactNode }) {
   }, [cycleSettings])
 
   const setCycleSettings = async (settings: CycleSettings, latePeriodNotifications?: boolean) => {
-    setCycleSettingsState(settings)
+    // Setup / profile forms don't know the logged periods: keep the ones already loaded
+    setCycleSettingsState(prev => ({ ...settings, periodStarts: settings.periodStarts ?? prev?.periodStarts }))
     setIsCycleTrackingEnabled(true)
     
     // Save to database
@@ -160,7 +174,8 @@ export function CycleProvider({ children }: { children: React.ReactNode }) {
           const settings = {
             cycleLength: profile.cycleAvgLengthDays || 28,
             lastPeriodDate: new Date(profile.lastPeriodDate),
-            timezone: profile.timezone || 'Europe/Warsaw'
+            timezone: profile.timezone || 'Europe/Warsaw',
+            periodStarts: await fetchPeriodStarts(),
           }
           setCycleSettingsState(settings)
           setIsCycleTrackingEnabled(true)
