@@ -21,6 +21,26 @@ MISSING_DESIGNS.md, commit. Ask the user before starting each remaining item —
 | 56 | **Fingerboard as one screen** (training + testing protocols) | Changes navigation: tabs on one page, or two sections; what happens to the current two menu entries? |
 | 61 | **"Anonymous usage data" toggle** in Privacy | What it actually controls — the app collects no analytics today. |
 
+## Parked — too complicated for now
+
+### Training cycles (macro / meso / micro) — discussed 2026-11-30, user: skip for now, overcomplicated
+
+Would also cover "Training phases" (item 6 in `design/TRAINING_MONITORING_REVIEW.md`).
+
+- **Model**: own table, not an event type (cycles nest, cover the whole season, and stats group by them):
+  `TrainingBlock { id, userId, level MACRO|MESO|MICRO, parentId?, name, focus? (BASE, STRENGTH, POWER,
+  POWER_ENDURANCE, PERFORMANCE, DELOAD, TRANSITION), startDate, endDate, goal?, notes?, targetVolume? }`.
+  Workouts, events and plans are not linked: they fall into a block by date.
+- **Microcycles generated**: creating a mesocycle with a pattern (3:1, 2:1) creates the weeks, last one = deload;
+  editable afterwards. Macrocycle = season / goal holding several mesocycles.
+- **Where it shows**: calendar band above each week ("Strength · week 2/4"), Today card ("Power starts in 9 days"),
+  a Season timeline screen (macro bar, meso segments), Stats compared by block (max hang / grades at the start vs end,
+  avg weekly TR, planned vs actual TR per microcycle), optional `block` column in plan import.
+- **Build order if picked up**: 1) table + mesocycles + calendar band + Today card; 2) generated microcycles + planned
+  vs actual TR; 3) stats by block; 4) Season timeline + plan import column.
+- **Open decisions**: keep Deload events alongside deload microcycles (suggested: yes, both pause the streak);
+  microcycles aligned to Monday (suggested, matches the streak weeks) or to the block start.
+
 ## Built 2026-11-12 (after testing round 1)
 
 | # | Feature | How | Commit |
