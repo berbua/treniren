@@ -34,12 +34,13 @@ const typeLabelKey: Record<WorkoutType, string> = {
   OTHER_SPORT: 'otherSport',
 };
 
-// Range segments from the mockup (decision 42): 4W / 3M / 6M / 1Y
+// Range segments from the mockup (decision 42): 4W / 3M / 6M / 1Y, plus All (since the first workout)
 const timeframes: { value: TimeFrame; key: string; short: string }[] = [
   { value: '4weeks', key: '4weeks', short: '4W' },
   { value: '3months', key: '3months', short: '3M' },
   { value: '6months', key: '6months', short: '6M' },
   { value: '1year', key: '1year', short: '1Y' },
+  { value: 'all', key: 'allTime', short: 'All' },
 ];
 
 const phases: CyclePhase[] = ['menstrual', 'follicular', 'ovulation', 'early-luteal', 'late-luteal'];
@@ -214,7 +215,7 @@ export const StatisticsContent = () => {
   const filteredGratitudeWorkouts = useMemo(() => {
     if (!statsData) return [];
     
-    const timeRange = statisticsService.getTimeRange(timeframe);
+    const timeRange = statsData.timeRange;
     const workoutsInRange = workouts.filter(workout => {
       const workoutDate = new Date(workout.startTime);
       return workoutDate >= timeRange.start && workoutDate <= timeRange.end;
@@ -231,7 +232,7 @@ export const StatisticsContent = () => {
       return workoutsWithGratitude.filter(w => w.improvements);
     }
     return workoutsWithGratitude;
-  }, [workouts, timeframe, statsData, gratitudeFilter]);
+  }, [workouts, statsData, gratitudeFilter]);
 
 
 

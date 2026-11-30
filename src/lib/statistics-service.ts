@@ -107,7 +107,7 @@ class StatisticsService {
   /**
    * Calculate time range based on timeframe
    */
-  getTimeRange(timeframe: TimeFrame, customRange?: TimeRange, workouts?: Workout[], events?: Event[]): TimeRange {
+  getTimeRange(timeframe: TimeFrame, customRange?: TimeRange, workouts?: Workout[]): TimeRange {
     const now = new Date();
     const end = new Date(now);
     end.setHours(23, 59, 59, 999);
@@ -140,13 +140,11 @@ class StatisticsService {
         start.setFullYear(start.getFullYear() - 1);
         break;
       case 'all':
-        // Find the earliest date from workouts or events
+        // Since the first workout. Events don't count: back-filled injuries or periods from before
+        // using the app would stretch the range and lower every per-week average.
         const allDates: Date[] = [];
         if (Array.isArray(workouts) && workouts.length > 0) {
           allDates.push(...workouts.map(w => new Date(w.startTime)));
-        }
-        if (Array.isArray(events) && events.length > 0) {
-          allDates.push(...events.map(e => new Date(e.date)));
         }
         if (allDates.length > 0) {
           // Earliest stored date (UTC midnight) as a local calendar day
@@ -583,7 +581,7 @@ class StatisticsService {
     events?: Event[],
     cycleSettings?: CycleSettings
   ): StatisticsData {
-    const timeRange = this.getTimeRange(timeframe, customRange, workouts, events);
+    const timeRange = this.getTimeRange(timeframe, customRange, workouts);
     const filteredWorkouts = this.filterWorkoutsByTimeRange(workouts, timeRange);
     // All deloads and illnesses (not only those starting in the range): they pause the streak and are left out of per-week averages
     const deloadDays = restDayNumbers(Array.isArray(events) ? events : []);

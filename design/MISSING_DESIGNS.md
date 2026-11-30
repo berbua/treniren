@@ -507,6 +507,8 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
 
 ### Statistics extras
 - Timeframe + frequency-period selectors; empty state "No statistics yet" + CTA.
+- **"All" timeframe** (user request 2026-11-30, mock has only 4W/3M/6M/1Y): fifth segment "All" / "Całość", from the
+  first workout to today. Events don't extend it (back-filled injuries/periods predate using the app).
 - **Workout types** cards (%, count, frequency; Gym shows top routine variations).
 - **Tags** breakdown (colour, %, count, frequency).
 - **Training volume** TR1–TR5 counts and %.
