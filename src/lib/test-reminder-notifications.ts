@@ -84,6 +84,7 @@ export function createTestReminderNotification(
   
   return {
     type: 'general',
+    i18n: { key: 'test', params: { days: check.daysSinceLastTest } },
     title: 'Test Reminder',
     message: `You haven't tested in ${daysText}. Time to track your progress!`,
     priority: 'medium',

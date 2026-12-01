@@ -146,7 +146,51 @@
     "unread": "unread",
     "priorityHigh": "High",
     "priorityMedium": "Medium",
-    "priorityLow": "Low"
+    "priorityLow": "Low",
+    "reminders": {
+      "days": {
+        "one": "{{count}} day",
+        "other": "{{count}} days"
+      },
+      "mental": {
+        "title": "Mental Practice Reminder",
+        "message": "It's been {{days}} since your last mental practice session. Regular mental training is important for climbing performance and well-being.",
+        "action": "Log mental session"
+      },
+      "falls": {
+        "title": "Falls Tracking Reminder",
+        "message": "It's been {{days}} since you last took a fall while climbing. Taking falls is a normal part of pushing your limits and improving your climbing. Consider challenging yourself more!",
+        "action": "Log climbing session"
+      },
+      "inactivity": {
+        "title": "Workout Reminder",
+        "message": "You haven't logged a workout in {{days}}. Time to get back on track!",
+        "action": "Log workout"
+      },
+      "test": {
+        "title": "Test Reminder",
+        "message": "You haven't tested in {{days}}. Time to track your progress!",
+        "action": "Perform test"
+      },
+      "period": {
+        "title": "Period Reminder",
+        "message": "Your period is expected tomorrow ({{date}}). Time to prepare for the menstrual phase!",
+        "action": "Mark period started"
+      },
+      "overdue": {
+        "title": "Cycle Overdue",
+        "message": "Your period is {{days}} overdue (cycle day {{cycleDay}}). Your period should have started by now.",
+        "action": "Update period date"
+      },
+      "cycleUpdate": {
+        "title": "Cycle Update",
+        "message": "Your cycle is progressing normally."
+      },
+      "injuryPhase": {
+        "title": "Injury-Prone Phase Tomorrow",
+        "message": "Your {{phase}} phase starts tomorrow. You've logged the most injuries in this phase: warm up well and listen to your body."
+      }
+    }
   },
   "nav": {
     "home": "Home",
@@ -1207,6 +1251,14 @@
     "enable": "Enable",
     "disable": "Disable",
     "loading": "Loading...",
+    "periodReminders": "Period reminders",
+    "periodRemindersDesc": "Get a reminder the day before your next period is expected",
+    "injuryPhaseReminders": "Injury-phase reminders",
+    "injuryPhaseRemindersDesc": "Get a reminder the day before the phase with the most logged injuries starts ({{phase}})",
+    "mentalReminders": "Mental practice reminders",
+    "mentalRemindersDesc": "Get reminded after 7 days without a mental practice session",
+    "fallsReminders": "Falls reminders",
+    "fallsRemindersDesc": "Get reminded after 30 days without a logged fall, while you're climbing",
     "latePeriodNotifications": "Late period reminders",
     "latePeriodNotificationsDesc": "Get notified when your period is overdue (more than 32 days since last period)",
     "workoutInactivityNotifications": "Workout Inactivity Reminders",

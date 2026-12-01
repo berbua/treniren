@@ -683,6 +683,21 @@ export const UserProfile = ({ onClose, onPhotoUpdate, initialTab = 'profile' }: 
               </SettingsRow>
 
               <SettingsRow
+                label={t('profile.periodReminders')}
+                description={t('profile.periodRemindersDesc')}
+                htmlFor="profile-period-reminder"
+              >
+                <Checkbox
+                  id="profile-period-reminder"
+                  checked={notificationSettings.cycleRemindersEnabled !== false}
+                  onChange={(e) => updateSettings({
+                    ...notificationSettings,
+                    cycleRemindersEnabled: e.target.checked
+                  })}
+                />
+              </SettingsRow>
+
+              <SettingsRow
                 label={t('profile.latePeriodNotifications')}
                 description={t('profile.latePeriodNotificationsDesc')}
                 htmlFor="profile-late-period"
@@ -696,6 +711,25 @@ export const UserProfile = ({ onClose, onPhotoUpdate, initialTab = 'profile' }: 
                   })}
                 />
               </SettingsRow>
+
+              {notificationSettings.injuryPhaseNotificationPhase && (
+                <SettingsRow
+                  label={t('profile.injuryPhaseReminders')}
+                  description={t('profile.injuryPhaseRemindersDesc', {
+                    phase: t(`cycle.phases.${notificationSettings.injuryPhaseNotificationPhase}`),
+                  })}
+                  htmlFor="profile-injury-phase"
+                >
+                  <Checkbox
+                    id="profile-injury-phase"
+                    checked={notificationSettings.injuryPhaseNotificationEnabled === true}
+                    onChange={(e) => updateSettings({
+                      ...notificationSettings,
+                      injuryPhaseNotificationEnabled: e.target.checked
+                    })}
+                  />
+                </SettingsRow>
+              )}
 
               <SettingsRow
                 label={t('profile.workoutInactivityNotifications') || 'Workout Inactivity Reminders'}
@@ -730,6 +764,36 @@ export const UserProfile = ({ onClose, onPhotoUpdate, initialTab = 'profile' }: 
                   </div>
                 </SettingsRow>
               )}
+
+              <SettingsRow
+                label={t('profile.mentalReminders')}
+                description={t('profile.mentalRemindersDesc')}
+                htmlFor="profile-mental-reminder"
+              >
+                <Checkbox
+                  id="profile-mental-reminder"
+                  checked={notificationSettings.mentalReminderEnabled !== false}
+                  onChange={(e) => updateSettings({
+                    ...notificationSettings,
+                    mentalReminderEnabled: e.target.checked
+                  })}
+                />
+              </SettingsRow>
+
+              <SettingsRow
+                label={t('profile.fallsReminders')}
+                description={t('profile.fallsRemindersDesc')}
+                htmlFor="profile-falls-reminder"
+              >
+                <Checkbox
+                  id="profile-falls-reminder"
+                  checked={notificationSettings.fallsReminderEnabled !== false}
+                  onChange={(e) => updateSettings({
+                    ...notificationSettings,
+                    fallsReminderEnabled: e.target.checked
+                  })}
+                />
+              </SettingsRow>
 
               <SettingsRow
                 label={t('profile.testReminderNotifications') || 'Test Reminders'}

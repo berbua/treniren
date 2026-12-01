@@ -146,7 +146,53 @@
     "unread": "nieprzeczytanych",
     "priorityHigh": "Wysoki",
     "priorityMedium": "Średni",
-    "priorityLow": "Niski"
+    "priorityLow": "Niski",
+    "reminders": {
+      "days": {
+        "one": "{{count}} dzień",
+        "few": "{{count}} dni",
+        "many": "{{count}} dni",
+        "other": "{{count}} dnia"
+      },
+      "mental": {
+        "title": "Przypomnienie o treningu mentalnym",
+        "message": "To już {{days}} od ostatniej sesji treningu mentalnego. Regularny trening mentalny jest ważny dla wyników we wspinaczce i dobrego samopoczucia.",
+        "action": "Zapisz sesję mentalną"
+      },
+      "falls": {
+        "title": "Przypomnienie o odpadnięciach",
+        "message": "To już {{days}} od ostatniego odpadnięcia podczas wspinaczki. Odpadanie to normalna część przesuwania granic i robienia postępów. Może czas rzucić sobie większe wyzwanie?",
+        "action": "Zapisz sesję wspinaczkową"
+      },
+      "inactivity": {
+        "title": "Przypomnienie o treningu",
+        "message": "Ostatni trening został zapisany {{days}} temu. Czas wrócić do regularnych treningów!",
+        "action": "Zapisz trening"
+      },
+      "test": {
+        "title": "Przypomnienie o teście",
+        "message": "Ostatni test był {{days}} temu. Czas sprawdzić postępy!",
+        "action": "Wykonaj test"
+      },
+      "period": {
+        "title": "Przypomnienie o miesiączce",
+        "message": "Miesiączka spodziewana jest jutro ({{date}}). Czas przygotować się na fazę menstruacyjną!",
+        "action": "Oznacz początek miesiączki"
+      },
+      "overdue": {
+        "title": "Spóźniona miesiączka",
+        "message": "Miesiączka spóźnia się o {{days}} (dzień cyklu {{cycleDay}}). Powinna już się zacząć.",
+        "action": "Zaktualizuj datę miesiączki"
+      },
+      "cycleUpdate": {
+        "title": "Aktualizacja cyklu",
+        "message": "Cykl przebiega normalnie."
+      },
+      "injuryPhase": {
+        "title": "Jutro faza z największą liczbą kontuzji",
+        "message": "Jutro zaczyna się faza: {{phase}}. W tej fazie zapisano najwięcej kontuzji – dobrze się rozgrzej i słuchaj swojego ciała."
+      }
+    }
   },
   "nav": {
     "home": "Strona główna",
@@ -1217,6 +1263,14 @@
     "enable": "Włącz",
     "disable": "Wyłącz",
     "loading": "Ładowanie...",
+    "periodReminders": "Przypomnienia o miesiączce",
+    "periodRemindersDesc": "Otrzymuj przypomnienie dzień przed spodziewaną miesiączką",
+    "injuryPhaseReminders": "Przypomnienia o fazie kontuzji",
+    "injuryPhaseRemindersDesc": "Otrzymuj przypomnienie dzień przed fazą, w której zapisano najwięcej kontuzji ({{phase}})",
+    "mentalReminders": "Przypomnienia o treningu mentalnym",
+    "mentalRemindersDesc": "Otrzymuj przypomnienie po 7 dniach bez sesji treningu mentalnego",
+    "fallsReminders": "Przypomnienia o odpadnięciach",
+    "fallsRemindersDesc": "Otrzymuj przypomnienie po 30 dniach bez zapisanego odpadnięcia, gdy się wspinasz",
     "latePeriodNotifications": "Przypomnienia o spóźnionej miesiączce",
     "latePeriodNotificationsDesc": "Otrzymuj powiadomienia gdy miesiączka się spóźnia (ponad 32 dni od ostatniej miesiączki)",
     "workoutInactivityNotifications": "Przypomnienia o braku treningów",

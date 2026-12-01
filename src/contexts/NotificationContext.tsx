@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { notificationService, NotificationMessage, NotificationSettings } from '@/lib/notification-service';
 import { processCycleNotifications, scheduleDailyCycleCheck } from '@/lib/cycle-notifications';
 import { processActivityNotifications, scheduleDailyActivityCheck } from '@/lib/activity-notifications';
@@ -8,6 +8,8 @@ import { processWorkoutInactivityNotifications, scheduleDailyWorkoutInactivityCh
 import { processTestReminderNotifications, scheduleDailyTestReminderCheck } from '@/lib/test-reminder-notifications';
 import { useSession } from 'next-auth/react';
 import { useCycle } from './CycleContext';
+import { useLanguage } from './LanguageContext';
+import { localizeNotification } from '@/lib/notification-text';
 
 interface NotificationContextType {
   messages: NotificationMessage[];
@@ -34,6 +36,35 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [unreadCount, setUnreadCount] = useState(0);
   const [settings, setSettings] = useState<NotificationSettings>(notificationService.getDefaultSettings());
   const [isMessagesPanelOpen, setIsMessagesPanelOpen] = useState(false);
+  const { t, tPlural, language } = useLanguage();
+
+  // Push a new reminder through the server, in the current language. Through a ref, so a language change doesn't
+  // re-run the reminder checks below.
+  const localizeRef = useRef((notification: NotificationMessage) => localizeNotification(notification, t, tPlural, language));
+  localizeRef.current = (notification: NotificationMessage) => localizeNotification(notification, t, tPlural, language);
+  const sendPush = (notification: NotificationMessage) => {
+    const text = localizeRef.current(notification);
+    fetch('/api/push/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        title: text.title,
+        message: text.message,
+        icon: '/icon-192.svg',
+        badge: '/icon-192.svg',
+        tag: notification.id,
+        data: {
+          notificationId: notification.id,
+          type: notification.type,
+          action: notification.actionButton?.action,
+          actionData: notification.actionButton?.data
+        }
+      })
+    }).catch(error => {
+      console.error('Failed to send push notification:', error);
+    });
+  };
 
   // Load initial data
   useEffect(() => {
@@ -62,26 +93,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       if (settings.pushNotificationsEnabled) {
         newNotifications.forEach(notification => {
           // Send via server API for true push notifications
-          fetch('/api/push/send', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              title: notification.title,
-              message: notification.message,
-              icon: '/icon-192.svg',
-              badge: '/icon-192.svg',
-              tag: notification.id,
-              data: {
-                notificationId: notification.id,
-                type: notification.type,
-                action: notification.actionButton?.action,
-                actionData: notification.actionButton?.data
-              }
-            })
-          }).catch(error => {
-            console.error('Failed to send push notification:', error);
-          });
+          sendPush(notification);
         });
       }
     }
@@ -115,26 +127,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             if (settings.pushNotificationsEnabled) {
               allNotifications.forEach(notification => {
                 // Send via server API for true push notifications
-                fetch('/api/push/send', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  credentials: 'include',
-                  body: JSON.stringify({
-                    title: notification.title,
-                    message: notification.message,
-                    icon: '/icon-192.svg',
-                    badge: '/icon-192.svg',
-                    tag: notification.id,
-                    data: {
-                      notificationId: notification.id,
-                      type: notification.type,
-                      action: notification.actionButton?.action,
-                      actionData: notification.actionButton?.data
-                    }
-                  })
-                }).catch(error => {
-                  console.error('Failed to send push notification:', error);
-                });
+                sendPush(notification);
               });
             }
           }
@@ -174,26 +167,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                 if (settings.pushNotificationsEnabled) {
                   testNotifications.forEach(notification => {
                     // Send via server API for true push notifications
-                    fetch('/api/push/send', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      credentials: 'include',
-                      body: JSON.stringify({
-                        title: notification.title,
-                        message: notification.message,
-                        icon: '/icon-192.svg',
-                        badge: '/icon-192.svg',
-                        tag: notification.id,
-                        data: {
-                          notificationId: notification.id,
-                          type: notification.type,
-                          action: notification.actionButton?.action,
-                          actionData: notification.actionButton?.data
-                        }
-                      })
-                    }).catch(error => {
-                      console.error('Failed to send push notification:', error);
-                    });
+                    sendPush(notification);
                   });
                 }
               }

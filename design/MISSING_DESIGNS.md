@@ -572,6 +572,9 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
 - **Settings tab**: app status (connection, storage), privacy (data collection, cycle tracking + Setup cycle),
   push notifications enable/disable + permission-denied help, late-period notifications, inactivity reminders
   (days 1–14), test reminders (interval + unit).
+- **Reminder switches** (user request 2026-12-01): every reminder can be turned off — period tomorrow, late period,
+  injury phase (row shows once turned on from Stats, names the phase), inactivity, mental practice (7+ days), falls
+  (30+ days), test. Reminder texts are translated when shown (`messages.reminders.*`), also older saved ones.
 - **Export tab**: Export JSON / CSV, error banner.
 
 ### Auth & landing — no design

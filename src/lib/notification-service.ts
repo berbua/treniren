@@ -1,8 +1,19 @@
 // Notification service for push notifications and in-app messages
 // Supports both browser push notifications and in-app message system
 
+// Reminder text to translate when shown (messages.reminders.<key>.*). title / message / actionButton.text keep
+// the English text as a fallback.
+export type ReminderKey = 'mental' | 'falls' | 'inactivity' | 'test' | 'period' | 'overdue' | 'cycleUpdate' | 'injuryPhase';
+
+export interface NotificationI18n {
+  key: ReminderKey;
+  // `days` is shown as "{count} days" in the current language; `date` is a YYYY-MM-DD calendar day
+  params?: { days?: number; cycleDay?: number; date?: string; phase?: string };
+}
+
 export interface NotificationMessage {
   id: string;
+  i18n?: NotificationI18n;
   type: 'cycle_reminder' | 'cycle_overdue' | 'workout_reminder' | 'workout_inactivity' | 'general';
   title: string;
   message: string;
@@ -24,6 +35,9 @@ export interface NotificationSettings {
   workoutRemindersEnabled: boolean;
   workoutInactivityEnabled: boolean;
   workoutInactivityDays: number;
+  // Mental practice (7+ days without a session) and falls (30+ days without a fall) reminders; on unless turned off
+  mentalReminderEnabled?: boolean;
+  fallsReminderEnabled?: boolean;
   // Injury phase notification
   injuryPhaseNotificationEnabled?: boolean;
   injuryPhaseNotificationPhase?: 'menstrual' | 'follicular' | 'ovulation' | 'earlyLuteal' | 'lateLuteal';
@@ -268,6 +282,8 @@ class NotificationService {
       workoutRemindersEnabled: false,
       workoutInactivityEnabled: false,
       workoutInactivityDays: 3,
+      mentalReminderEnabled: true,
+      fallsReminderEnabled: true,
       injuryPhaseNotificationEnabled: false,
       injuryPhaseNotificationPhase: undefined,
     };

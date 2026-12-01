@@ -56,6 +56,7 @@ export function createWorkoutInactivityNotification(
   
   return {
     type: 'workout_inactivity',
+    i18n: { key: 'inactivity', params: { days: check.daysSinceLastWorkout } },
     title: 'Workout Reminder',
     message: `You haven't logged a workout in ${daysText}. Time to get back on track!`,
     priority: 'medium',

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { notificationService, NotificationMessage } from '@/lib/notification-service';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toLocalDateString } from '@/lib/date-utils';
+import { localizeNotification } from '@/lib/notification-text';
 import { useCycle } from '@/contexts/CycleContext';
 import { ConfirmationDialog } from '@/components/ConfirmationDialog';
 import { Button, Card, EmptyState, Icon, IconName } from '@/components/ui';
@@ -16,7 +17,7 @@ interface MessagesPanelProps {
 }
 
 export const MessagesPanel = ({ isOpen, onClose, onActionClick }: MessagesPanelProps) => {
-  const { t, language } = useLanguage();
+  const { t, tPlural, language } = useLanguage();
   const router = useRouter();
   const { cycleSettings, setCycleSettings } = useCycle();
   const [messages, setMessages] = useState<NotificationMessage[]>([]);
@@ -230,7 +231,9 @@ export const MessagesPanel = ({ isOpen, onClose, onActionClick }: MessagesPanelP
               />
             ) : (
               <ul className="space-y-3">
-                {messages.map((message) => (
+                {messages.map((message) => {
+                  const text = localizeNotification(message, t, tPlural, language);
+                  return (
                   <li key={message.id}>
                     <Card className={!message.read ? priorityBorder[message.priority ?? ''] ?? '' : ''}>
                       <div className="flex items-start gap-3">
@@ -242,14 +245,14 @@ export const MessagesPanel = ({ isOpen, onClose, onActionClick }: MessagesPanelP
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             {!message.read && <span aria-hidden className="size-2 shrink-0 rounded-full bg-uc-accent" />}
-                            <h3 className="text-[15px] font-extrabold leading-5">{message.title}</h3>
+                            <h3 className="text-[15px] font-extrabold leading-5">{text.title}</h3>
                             {message.priority && priorityChip[message.priority] && (
                               <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.06em] ${priorityChip[message.priority].className}`}>
                                 {t(priorityChip[message.priority].key) || priorityChip[message.priority].fallback}
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-sm text-uc-text-muted">{message.message}</p>
+                          <p className="mt-1 text-sm text-uc-text-muted">{text.message}</p>
                           <p className="mt-1 text-xs font-semibold text-uc-text-muted uc-num">{formatTimestamp(message.timestamp)}</p>
                         </div>
                       </div>
@@ -266,14 +269,15 @@ export const MessagesPanel = ({ isOpen, onClose, onActionClick }: MessagesPanelP
                           )}
                           {message.actionButton && (
                             <Button variant="tonal" onClick={() => handleActionClick(message)}>
-                              {message.actionButton.text}
+                              {text.actionText ?? message.actionButton.text}
                             </Button>
                           )}
                         </div>
                       )}
                     </Card>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </div>

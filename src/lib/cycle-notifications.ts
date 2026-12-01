@@ -1,5 +1,5 @@
 // Cycle notification logic for menstrual cycle reminders
-import { CycleSettings } from './cycle-utils';
+import { CycleSettings, calculateCycleInfo, getPhaseDisplayName } from './cycle-utils';
 import { DAY_MS, dayNumberToDateString, dayNumberToLocalDate, localDayNumber, toLocalDateString } from './date-utils';
 import { notificationService, NotificationMessage, NotificationSettings } from './notification-service';
 
@@ -52,6 +52,7 @@ export function createCycleReminderNotification(
   if (check.shouldRemindBeforePeriod) {
     return {
       type: 'cycle_reminder',
+      i18n: { key: 'period', params: { date: dayNumberToDateString(localDayNumber(check.nextPeriodDate)) } },
       title: 'Period Reminder',
       message: `Your period is expected tomorrow (${formatDate(check.nextPeriodDate)}). Time to prepare for the menstrual phase!`,
       priority: 'medium',
@@ -67,6 +68,7 @@ export function createCycleReminderNotification(
   if (check.shouldRemindOverdue) {
     return {
       type: 'cycle_overdue',
+      i18n: { key: 'overdue', params: { days: check.daysOverdue, cycleDay: cycleSettings.cycleLength + check.daysOverdue } },
       title: 'Cycle Overdue',
       message: `Your period is ${check.daysOverdue} day${check.daysOverdue > 1 ? 's' : ''} overdue (cycle day ${cycleSettings.cycleLength + check.daysOverdue}). Your period should have started by now.`,
       priority: 'high',
@@ -85,6 +87,7 @@ export function createCycleReminderNotification(
   // This shouldn't happen, but return a default notification
   return {
     type: 'cycle_reminder',
+    i18n: { key: 'cycleUpdate' },
     title: 'Cycle Update',
     message: 'Your cycle is progressing normally.',
     priority: 'low'
@@ -110,6 +113,23 @@ export function processCycleNotifications(cycleSettings: CycleSettings, settings
     }
   }
   
+  // Injury-phase reminder (turned on in Stats): the day before the phase with the most logged injuries starts
+  const injuryPhase = notificationSettings.injuryPhaseNotificationPhase;
+  if (notificationSettings.injuryPhaseNotificationEnabled && injuryPhase) {
+    const target = getPhaseDisplayName(injuryPhase);
+    const today = calculateCycleInfo(cycleSettings).phase;
+    const tomorrow = calculateCycleInfo(cycleSettings, dayNumberToLocalDate(localDayNumber() + 1)).phase;
+    if (today !== target && tomorrow === target && notificationService.claimDailyReminder('injury_phase_reminder')) {
+      notifications.push(notificationService.addMessage({
+        type: 'cycle_reminder',
+        i18n: { key: 'injuryPhase', params: { phase: injuryPhase } },
+        title: 'Injury-Prone Phase Tomorrow',
+        message: `Your ${injuryPhase} phase starts tomorrow. You've logged the most injuries in this phase: warm up well and listen to your body.`,
+        priority: 'medium',
+      }));
+    }
+  }
+
   // Check if we should send overdue reminder (only if late period notifications are enabled)
   if (check.shouldRemindOverdue && notificationSettings.latePeriodNotificationsEnabled) {
     if (notificationService.claimDailyReminder('cycle_overdue')) {

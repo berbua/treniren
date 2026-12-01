@@ -1,6 +1,6 @@
 // Activity notification logic for mental sessions and falls tracking
 import { Workout } from '@/types/workout';
-import { notificationService, NotificationMessage } from './notification-service';
+import { notificationService, NotificationMessage, NotificationSettings } from './notification-service';
 import { statisticsService } from './statistics-service';
 
 export interface ActivityNotificationCheck {
@@ -50,6 +50,7 @@ export function createMentalSessionNotification(check: ActivityNotificationCheck
   
   return {
     type: 'general',
+    i18n: { key: 'mental', params: { days: check.daysSinceLastMentalSession } },
     title: 'Mental Practice Reminder',
     message: `It's been ${daysText} since your last mental practice session. Regular mental training is important for climbing performance and well-being.`,
     priority: 'medium',
@@ -69,6 +70,7 @@ export function createFallsTrackingNotification(check: ActivityNotificationCheck
   
   return {
     type: 'general',
+    i18n: { key: 'falls', params: { days: check.daysSinceLastFall } },
     title: 'Falls Tracking Reminder',
     message: `It's been ${daysText} since you last took a fall while climbing. Taking falls is a normal part of pushing your limits and improving your climbing. Consider challenging yourself more!`,
     priority: 'low',
@@ -83,12 +85,14 @@ export function createFallsTrackingNotification(check: ActivityNotificationCheck
 /**
  * Process activity notifications and send them if needed
  */
-export function processActivityNotifications(workouts: Workout[]): NotificationMessage[] {
+export function processActivityNotifications(workouts: Workout[], settings?: NotificationSettings): NotificationMessage[] {
   const check = checkActivityNotifications(workouts);
+  // Read when the check runs, so a reminder turned off in Profile stays off for the daily check too
+  const { mentalReminderEnabled = true, fallsReminderEnabled = true } = settings ?? notificationService.getSettings();
   const notifications: NotificationMessage[] = [];
   
   // Check if we should send mental session reminder
-  if (check.shouldRemindMentalSession) {
+  if (check.shouldRemindMentalSession && mentalReminderEnabled) {
     if (notificationService.claimDailyReminder('mental_practice_reminder')) {
       const notification = createMentalSessionNotification(check);
       const sentNotification = notificationService.addMessage(notification);
@@ -97,7 +101,7 @@ export function processActivityNotifications(workouts: Workout[]): NotificationM
   }
   
   // Check if we should send falls tracking reminder
-  if (check.shouldRemindFalls) {
+  if (check.shouldRemindFalls && fallsReminderEnabled) {
     if (notificationService.claimDailyReminder('falls_tracking_reminder')) {
       const notification = createFallsTrackingNotification(check);
       const sentNotification = notificationService.addMessage(notification);
