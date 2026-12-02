@@ -1756,7 +1756,7 @@
     "subgoals": "Podcele",
     "subgoalsAchieved": "Osiągnięte: {{achieved}}/{{total}}",
     "allSubgoalsAchieved": "Wszystkie podcele są osiągnięte. Czy ten cel też jest już osiągnięty?",
-    "markGoalAchieved": "Oznacz jako osiągnięty",
+    "confirmGoalAchieved": "Oznacz jako osiągnięty",
     "subgoalsWillBeUnlinked": {
       "one": "Cel krótkoterminowy nie może mieć podcelów. {{count}} podcel stanie się osobnym celem.",
       "few": "Cel krótkoterminowy nie może mieć podcelów. {{count}} podcele staną się osobnymi celami.",

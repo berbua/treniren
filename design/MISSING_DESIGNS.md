@@ -462,6 +462,8 @@ Log workout — lead climbing, Calendar (dark + light), Cycle, Statistics.
 ### Quick log (modal/sheet)
 - Date, 7 type chips, Fingerboard → protocol select + TR, Gym → TR, Mental → practice type + time-of-day multi-chips,
   "Mark as done".
+- **Goals (optional)** (added 2026-12-02, no design): active goals as checkbox rows ("Part of: …" under subgoals);
+  ticked goals get the full form's progress block (1–3 + trophy for process goals, trophy for projects).
 
 ### Log workout — all the other variants and sections
 Order in the app: Date → Type (7) → Tags → Cycle information (collapsible) → Goals (collapsible) → Training volume

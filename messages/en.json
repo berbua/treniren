@@ -1740,7 +1740,7 @@
     "subgoals": "Subgoals",
     "subgoalsAchieved": "{{achieved}}/{{total}} achieved",
     "allSubgoalsAchieved": "All subgoals are achieved. Is this goal reached too?",
-    "markGoalAchieved": "Mark as achieved",
+    "confirmGoalAchieved": "Mark as achieved",
     "subgoalsWillBeUnlinked": {
       "one": "Short-term goals can't have subgoals. Its {{count}} subgoal will become a standalone goal.",
       "other": "Short-term goals can't have subgoals. Its {{count}} subgoals will become standalone goals."

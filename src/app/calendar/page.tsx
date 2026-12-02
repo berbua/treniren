@@ -1525,6 +1525,7 @@ function CalendarPageContent() {
                   trainingVolume: data.trainingVolume,
                   mentalPracticeType: data.mentalPracticeType,
                   timeOfDay: data.timeOfDay,
+                  ...(data.mentalState && { mentalState: data.mentalState }),
                   notes: '',
                   details: { 
                     quickLog: true,

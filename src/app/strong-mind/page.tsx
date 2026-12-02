@@ -478,7 +478,7 @@ function StrongMindPageContent() {
               {t('strongMind.allSubgoalsAchieved') || 'All subgoals are achieved. Have you reached this goal too?'}
             </p>
             <Button variant="tonal" className="mt-2" onClick={() => markAchievedToday(goal)}>
-              <Icon name="achieved" size={18} /> {t('strongMind.markGoalAchieved') || 'Mark as achieved'}
+              <Icon name="achieved" size={18} /> {t('strongMind.confirmGoalAchieved') || 'Mark as achieved'}
             </Button>
           </div>
         )}
