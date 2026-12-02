@@ -6,7 +6,7 @@ This document describes the format of exported data from Treniren. The export fo
 
 ## Version Information
 
-- **Current Schema Version**: 1.1
+- **Current Schema Version**: 1.2
 - **Minimum Supported Import Version**: 1.0
 - **Export Format**: JSON
 
@@ -22,7 +22,7 @@ The exported JSON file contains the following top-level structure:
     "userEmail": "string",
     "userName": "string | null",
     "version": "string (legacy, same as schemaVersion)",
-    "schemaVersion": "string (current: '1.1')"
+    "schemaVersion": "string (current: '1.2')"
   },
   "user": { ... },
   "profile": { ... },
@@ -358,7 +358,12 @@ The `metadata` object contains information about the export:
 
 ## Version History
 
-### Version 1.1 (Current)
+### Version 1.2 (Current)
+- Added `goals` array: Strong Mind goals (`kind` PROCESS / PROJECT, `parentId` = the long-term goal a subgoal belongs
+  to, `achievedAt` YYYY-MM-DD or null). Workouts point at them by id in `mentalState.processGoals` / `projectGoals`.
+- Added `periods` array (logged periods)
+
+### Version 1.1
 - Added `fingerboardProtocols` array
 - Added `fingerboardTestingProtocols` array
 - Added `fingerboardTestResults` array

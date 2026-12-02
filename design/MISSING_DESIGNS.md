@@ -526,6 +526,13 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
 - **Achieved goals** (added 2026-11-12, built without a design): section under process/project goals listing
   achieved goals of both kinds with "Achieved <date>" badge and edit/delete; edit sheets get a "Goal achieved"
   toggle + date; the workout form's goal progress gets a trophy toggle for process goals too (project goals had one).
+- **Subgoals** (added 2026-12-02, built without a design): a long-term process goal can have short-term process goals
+  and project goals as subgoals (one level). Long-term card: "Subgoals" box with "N/M achieved", a thin progress
+  bar and the list of subgoals (✔ when achieved); when all are achieved, a green "Have you reached this goal too?" note
+  with a "Mark as achieved" button (never automatic). Subgoal cards (short-term, project, achieved) get a
+  "◎ Part of: <goal>" line; both forms get a "Part of long-term goal (optional)" select (replaces the project form's
+  "Related process goal"); shortening a parent to short-term shows a warning that its subgoals get unlinked. The
+  workout form's goal checkboxes show "Part of: …" under subgoals.
 - **Gratitude tab**: filter + card grids, empty states.
 - **Statistics tab**: timeframe; Mental practice (sessions, avg focus, days since last, meditations);
   Falls (total, climbing sessions, falls per session, days since last fall); empty states.

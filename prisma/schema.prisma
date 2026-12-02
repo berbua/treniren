@@ -22,6 +22,11 @@ enum WorkoutType {
   OTHER_SPORT // Skiing, running, cycling... (sport in details.sport)
 }
 
+enum GoalKind {
+  PROCESS
+  PROJECT
+}
+
 enum TrainingVolume {
   TR1
   TR2
@@ -136,6 +141,7 @@ model User {
   fingerboardTestResults FingerboardTestResult[]
   pushSubscriptions PushSubscription[]
   periods       Period[]
+  goals         Goal[]
 
   @@map("users")
 }
@@ -599,4 +605,37 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("push_subscriptions")
+}
+
+// Strong Mind goals (moved from localStorage on 2026-12-02).
+// One level of nesting: a long-term PROCESS goal can have short-term process goals and PROJECT goals as subgoals.
+// Workouts point at goals by id in mentalState.processGoals / projectGoals.
+model Goal {
+  id             String   @id @default(cuid())
+  userId         String
+  kind           GoalKind
+  parentId       String?
+  // Process goals
+  description    String?
+  timeframeValue Int?
+  timeframeUnit  String? // days | weeks | months | quarters | year | years
+  startDate      String? // YYYY-MM-DD
+  // Project goals (a route or boulder)
+  climbingType   String? // route | boulder
+  gradeSystem    String?
+  grade          String?
+  name           String?
+  location       String?
+  achievedAt     String? // YYYY-MM-DD, null = not achieved
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent   Goal?  @relation("Subgoals", fields: [parentId], references: [id], onDelete: SetNull)
+  subgoals Goal[] @relation("Subgoals")
+
+  @@index([userId])
+  @@index([parentId])
+  @@map("goals")
 }

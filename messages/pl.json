@@ -1751,7 +1751,22 @@
     "achievedDate": "Data osiągnięcia",
     "markGoalAchieved": "Cel osiągnięty w tej sesji",
     "processAchievedHint": "Stuknij puchar, jeśli w tej sesji udało się osiągnąć cel.",
-    "classifiedAs": "Klasyfikacja"
+    "classifiedAs": "Klasyfikacja",
+    "partOf": "Część celu",
+    "subgoals": "Podcele",
+    "subgoalsAchieved": "Osiągnięte: {{achieved}}/{{total}}",
+    "allSubgoalsAchieved": "Wszystkie podcele są osiągnięte. Czy ten cel też jest już osiągnięty?",
+    "markGoalAchieved": "Oznacz jako osiągnięty",
+    "subgoalsWillBeUnlinked": {
+      "one": "Cel krótkoterminowy nie może mieć podcelów. {{count}} podcel stanie się osobnym celem.",
+      "few": "Cel krótkoterminowy nie może mieć podcelów. {{count}} podcele staną się osobnymi celami.",
+      "many": "Cel krótkoterminowy nie może mieć podcelów. {{count}} podcelów stanie się osobnymi celami.",
+      "other": "Cel krótkoterminowy nie może mieć podcelów. {{count}} podcelu stanie się osobnymi celami."
+    },
+    "parentGoal": "Część celu długoterminowego (opcjonalnie)",
+    "noParentGoal": "Nie jest częścią celu długoterminowego",
+    "noLongTermGoalsToLink": "Brak celów długoterminowych",
+    "deleteParentGoalConfirm": "Czy na pewno usunąć ten cel? Jego podcele zostaną jako osobne cele."
   },
   "quickLog": {
     "title": "Szybki wpis",

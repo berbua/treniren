@@ -222,6 +222,16 @@ async function backupDatabase() {
       backup.data.periods = [];
     }
 
+    // Strong Mind goals
+    console.log('  📋 Goals...');
+    try {
+      backup.data.goals = await prisma.goal.findMany();
+      console.log(`     ✅ ${backup.data.goals.length} goals`);
+    } catch (error) {
+      console.log(`     ⚠️  Error: ${error.message}`);
+      backup.data.goals = [];
+    }
+
     // Password reset tokens
     console.log('  📋 Password Reset Tokens...');
     try {

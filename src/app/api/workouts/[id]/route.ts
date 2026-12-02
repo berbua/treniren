@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { requireAuth } from '@/lib/auth-helpers'
 import { UpdateWorkoutSchema, formatValidationError } from '@/lib/validation'
+import { markGoalsAchievedFromWorkout } from '@/lib/goals-db'
 
 // GET /api/workouts/[id] - Get a specific workout
 export async function GET(
@@ -266,6 +267,10 @@ export async function PUT(
             })),
           })
         }
+      }
+
+      if (mentalState) {
+        await markGoalsAchievedFromWorkout(tx, user.id, mentalState, date || existingWorkout.startTime)
       }
 
       // Return updated workout with relations

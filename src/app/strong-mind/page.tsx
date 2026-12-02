@@ -8,7 +8,19 @@ import { statisticsService, StatisticsData, TimeFrame } from '@/lib/statistics-s
 import { Workout } from '@/types/workout'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { toLocalDateString } from '@/lib/date-utils'
-import { GoalKind, ProcessGoal, ProjectGoal, isGoalAchieved, nextGoalId, saveGoals } from '@/lib/strong-mind-goals'
+import {
+  Goal,
+  GoalKind,
+  ProcessGoal,
+  ProjectGoal,
+  canBeParent,
+  isGoalAchieved,
+  isLongTerm,
+  shouldSuggestAchieved,
+  subgoalsOf,
+} from '@/lib/strong-mind-goals'
+import { GoalDraft, useGoals } from '@/hooks/useGoals'
+import { useApiError } from '@/hooks/useApiError'
 import { gradeOptions } from '@/lib/grades'
 import {
   BottomSheet,
@@ -49,7 +61,7 @@ export default function StrongMindPage() {
 }
 
 function StrongMindPageContent() {
-  const { t, language } = useLanguage()
+  const { t, tPlural, language } = useLanguage()
   const locale = language === 'pl' ? 'pl-PL' : 'en-GB'
   const [activeTab, setActiveTab] = useState<'goals' | 'gratitude' | 'statistics'>('goals')
   const [processSheetOpen, setProcessSheetOpen] = useState(false)
@@ -76,14 +88,14 @@ function StrongMindPageContent() {
   const [gradeSystem, setGradeSystem] = useState<string>('french')
   const [routeName, setRouteName] = useState<string>('')
   const [sectorLocation, setSectorLocation] = useState<string>('')
-  const [relatedProcessGoal, setRelatedProcessGoal] = useState<string>('')
   const [editingProjectGoalId, setEditingProjectGoalId] = useState<string | null>(null)
-  // Edit sheets (both kinds): date the goal was achieved, '' = not achieved
+  // Both sheets: the long-term goal this one is part of ('' = none) and the date it was achieved ('' = not achieved)
+  const [parentGoalId, setParentGoalId] = useState<string>('')
   const [achievedDate, setAchievedDate] = useState<string>('')
-  
-  // Goals storage
-  const [processGoals, setProcessGoals] = useState<ProcessGoal[]>([])
-  const [projectGoals, setProjectGoals] = useState<ProjectGoal[]>([])
+  const [isSavingGoal, setIsSavingGoal] = useState(false)
+
+  const { goals, processGoals, projectGoals, isLoading: goalsLoading, createGoal, updateGoal, deleteGoal } = useGoals()
+  const { handleError } = useApiError()
 
   // Client-side only state to prevent hydration issues
   const [isClient, setIsClient] = useState(false)
@@ -96,27 +108,6 @@ function StrongMindPageContent() {
 
   useEffect(() => {
     setIsClient(true)
-    
-    // Load goals from localStorage
-    const storedProcessGoals = localStorage.getItem('processGoals')
-    const storedProjectGoals = localStorage.getItem('projectGoals')
-    
-    if (storedProcessGoals) {
-      try {
-        setProcessGoals(JSON.parse(storedProcessGoals))
-      } catch (e) {
-        console.error('Error parsing process goals:', e)
-      }
-    }
-    
-    if (storedProjectGoals) {
-      try {
-        const goals = JSON.parse(storedProjectGoals)
-        setProjectGoals(goals)
-      } catch (e) {
-        console.error('Error parsing project goals:', e)
-      }
-    }
 
     // Fetch workouts with gratitude data
     const fetchGratitudeWorkouts = async () => {
@@ -157,36 +148,6 @@ function StrongMindPageContent() {
     fetchWorkouts()
   }, [])
   
-  // Goals saved before they could be marked achieved: take the date from the first workout that achieved them
-  useEffect(() => {
-    if (workouts.length === 0) return
-    const firstAchievedDate = (kind: GoalKind, goalId: string) => {
-      const dates = workouts
-        .filter(w => kind === 'process'
-          ? w.mentalState?.processGoals?.some(pg => pg.goalId === goalId && pg.achieved)
-          : w.mentalState?.projectGoals?.some(pg => pg.goalId === goalId && pg.completed))
-        .map(w => toLocalDateString(new Date(w.startTime)))
-        .sort()
-      return dates[0]
-    }
-    const backfill = <G extends ProcessGoal | ProjectGoal>(kind: GoalKind, goals: G[]) => {
-      let changed = false
-      const updated = goals.map(goal => {
-        if (goal.achievedAt !== undefined) return goal
-        const date = firstAchievedDate(kind, goal.id)
-        if (!date) return goal
-        changed = true
-        return { ...goal, achievedAt: date }
-      })
-      return changed ? updated : null
-    }
-    const updatedProcess = backfill('process', processGoals)
-    if (updatedProcess) { setProcessGoals(updatedProcess); saveGoals('process', updatedProcess) }
-    const updatedProject = backfill('project', projectGoals)
-    if (updatedProject) { setProjectGoals(updatedProject); saveGoals('project', updatedProject) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workouts])
-
   // Calculate statistics when workouts or timeframe changes
   useEffect(() => {
     if (workouts.length === 0) return
@@ -206,14 +167,6 @@ function StrongMindPageContent() {
     calculateStats()
   }, [workouts, statsTimeframe])
 
-  // Helper function to determine if timeframe is long-term
-  const isLongTerm = (value: string, unit: string): boolean => {
-    const numValue = parseInt(value)
-    if (unit === 'quarters' || unit === 'year' || unit === 'years') return true
-    if (unit === 'months' && numValue >= 3) return true
-    return false
-  }
-
   // Separate active goals into long-term and short-term (only on client); achieved goals get their own section
   const activeProcessGoals = processGoals.filter(goal => !isGoalAchieved(goal))
   const activeProjectGoals = projectGoals.filter(goal => !isGoalAchieved(goal))
@@ -226,6 +179,15 @@ function StrongMindPageContent() {
     !isLongTerm(goal.timeframeValue, goal.timeframeUnit)
   ) : []
 
+  const goalById = new Map(goals.map(goal => [goal.id, goal]))
+  // Long-term goals a goal can be part of; the current parent stays listed even once it's achieved
+  const parentOptions = (selfId: string | null) =>
+    processGoals.filter(goal => canBeParent(goal) && goal.id !== selfId && (!isGoalAchieved(goal) || goal.id === parentGoalId))
+  // Editing a long-term goal down to short-term unlinks its subgoals
+  const subgoalsToUnlink = editingProcessGoalId && !isLongTerm(timeframeValue, timeframeUnit)
+    ? subgoalsOf(goals, editingProcessGoalId).length
+    : 0
+
   const achievedGoals = [
     ...processGoals.filter(isGoalAchieved).map(goal => ({ kind: 'process' as const, goal })),
     ...projectGoals.filter(isGoalAchieved).map(goal => ({ kind: 'project' as const, goal })),
@@ -237,6 +199,7 @@ function StrongMindPageContent() {
     setTimeframeUnit('weeks')
     setStartDate('')
     setGoalDescription('')
+    setParentGoalId('')
     setAchievedDate('')
   }
 
@@ -247,7 +210,7 @@ function StrongMindPageContent() {
     setGradeSystem('french')
     setRouteName('')
     setSectorLocation('')
-    setRelatedProcessGoal('')
+    setParentGoalId('')
     setAchievedDate('')
   }
 
@@ -261,43 +224,31 @@ function StrongMindPageContent() {
     resetProjectForm()
   }
 
+  const saveGoal = async (id: string | null, draft: GoalDraft, close: () => void) => {
+    setIsSavingGoal(true)
+    try {
+      if (id) await updateGoal(id, draft)
+      else await createGoal(draft)
+      close()
+    } catch (error) {
+      handleError(error, 'Failed to save goal')
+    } finally {
+      setIsSavingGoal(false)
+    }
+  }
+
   const handleAddGoal = () => {
     if (!goalDescription.trim()) return
-    
-    if (editingProcessGoalId) {
-      // Update existing goal
-      const updatedGoals = processGoals.map(goal => 
-        goal.id === editingProcessGoalId
-          ? {
-              ...goal,
-              timeframeValue,
-              timeframeUnit,
-              startDate,
-              goalDescription,
-              achievedAt: achievedDate || null
-            }
-          : goal
-      )
-      setProcessGoals(updatedGoals)
-      localStorage.setItem('processGoals', JSON.stringify(updatedGoals))
-      setEditingProcessGoalId(null)
-    } else {
-      // Add new goal
-      const newGoal = {
-        id: nextGoalId('goal', [...processGoals, ...projectGoals]),
-        timeframeValue,
-        timeframeUnit,
-        startDate,
-        goalDescription,
-        createdAt: new Date().toISOString()
-      }
-      
-      const updatedGoals = [...processGoals, newGoal]
-      setProcessGoals(updatedGoals)
-      localStorage.setItem('processGoals', JSON.stringify(updatedGoals))
-    }
-    
-    closeProcessSheet()
+    saveGoal(editingProcessGoalId, {
+      kind: 'process',
+      timeframeValue,
+      timeframeUnit,
+      startDate,
+      goalDescription,
+      // Long-term goals have subgoals, they can't be one
+      parentGoalId: isLongTerm(timeframeValue, timeframeUnit) ? null : parentGoalId || null,
+      achievedAt: editingProcessGoalId ? achievedDate || null : null,
+    }, closeProcessSheet)
   }
 
   const handleEditProcessGoal = (goalId: string) => {
@@ -307,60 +258,25 @@ function StrongMindPageContent() {
       setTimeframeUnit(goal.timeframeUnit)
       setStartDate(goal.startDate)
       setGoalDescription(goal.goalDescription)
+      setParentGoalId(goal.parentGoalId || '')
       setAchievedDate(goal.achievedAt || '')
       setEditingProcessGoalId(goalId)
       setProcessSheetOpen(true)
     }
   }
 
-  const handleDeleteProcessGoal = (goalId: string) => {
-    const updatedGoals = processGoals.filter(g => g.id !== goalId)
-    setProcessGoals(updatedGoals)
-    localStorage.setItem('processGoals', JSON.stringify(updatedGoals))
-    if (editingProcessGoalId === goalId) resetProcessForm()
-  }
-
   const handleAddRouteGoal = () => {
     if (!routeGrade || !routeName.trim() || !sectorLocation.trim()) return
-    
-    if (editingProjectGoalId) {
-      // Update existing goal
-      const updatedGoals = projectGoals.map(goal => 
-        goal.id === editingProjectGoalId
-          ? {
-              ...goal,
-              climbingType,
-              gradeSystem,
-              routeGrade,
-              routeName,
-              sectorLocation,
-              relatedProcessGoal,
-              achievedAt: achievedDate || null
-            }
-          : goal
-      )
-      setProjectGoals(updatedGoals)
-      localStorage.setItem('projectGoals', JSON.stringify(updatedGoals))
-      setEditingProjectGoalId(null)
-    } else {
-      // Add new goal
-      const newProjectGoal = {
-        id: nextGoalId('project', [...processGoals, ...projectGoals]),
-        climbingType,
-        gradeSystem,
-        routeGrade,
-        routeName,
-        sectorLocation,
-        relatedProcessGoal,
-        createdAt: new Date().toISOString()
-      }
-      
-      const updatedGoals = [...projectGoals, newProjectGoal]
-      setProjectGoals(updatedGoals)
-      localStorage.setItem('projectGoals', JSON.stringify(updatedGoals))
-    }
-    
-    closeProjectSheet()
+    saveGoal(editingProjectGoalId, {
+      kind: 'project',
+      climbingType,
+      gradeSystem,
+      routeGrade,
+      routeName,
+      sectorLocation,
+      parentGoalId: parentGoalId || null,
+      achievedAt: editingProjectGoalId ? achievedDate || null : null,
+    }, closeProjectSheet)
   }
 
   const handleEditProjectGoal = (goalId: string) => {
@@ -371,25 +287,34 @@ function StrongMindPageContent() {
       setRouteGrade(goal.routeGrade)
       setRouteName(goal.routeName)
       setSectorLocation(goal.sectorLocation)
-      setRelatedProcessGoal(goal.relatedProcessGoal)
+      setParentGoalId(goal.parentGoalId || '')
       setAchievedDate(goal.achievedAt || '')
       setEditingProjectGoalId(goalId)
       setProjectSheetOpen(true)
     }
   }
 
-  const handleDeleteProjectGoal = (goalId: string) => {
-    const updatedGoals = projectGoals.filter(g => g.id !== goalId)
-    setProjectGoals(updatedGoals)
-    localStorage.setItem('projectGoals', JSON.stringify(updatedGoals))
-    if (editingProjectGoalId === goalId) resetProjectForm()
+  const handleConfirmDelete = async () => {
+    if (!deletingGoal) return
+    try {
+      await deleteGoal(deletingGoal.id)
+      if (editingProcessGoalId === deletingGoal.id) resetProcessForm()
+      if (editingProjectGoalId === deletingGoal.id) resetProjectForm()
+    } catch (error) {
+      handleError(error, 'Failed to delete goal')
+    }
+    setDeletingGoal(null)
   }
 
-  const handleConfirmDelete = () => {
-    if (!deletingGoal) return
-    if (deletingGoal.kind === 'process') handleDeleteProcessGoal(deletingGoal.id)
-    else handleDeleteProjectGoal(deletingGoal.id)
-    setDeletingGoal(null)
+  // All subgoals achieved: the user confirms the long-term goal is achieved too (never automatic)
+  const markAchievedToday = async (goal: ProcessGoal) => {
+    try {
+      const { id, createdAt, ...draft } = goal
+      void createdAt
+      await updateGoal(id, { ...draft, achievedAt: toLocalDateString() })
+    } catch (error) {
+      handleError(error, 'Failed to save goal')
+    }
   }
 
   // Get available grade systems based on climbing type
@@ -426,8 +351,8 @@ function StrongMindPageContent() {
     </h1>
   )
 
-  // Show loading state until client-side hydration is complete
-  if (!isClient) {
+  // Show loading state until client-side hydration is complete and the goals are loaded
+  if (!isClient || goalsLoading) {
     return (
       <div className="min-h-screen bg-uc-bg">
         <div className="mx-auto max-w-[1120px] px-5 py-6 lg:px-8 lg:py-8">
@@ -490,6 +415,98 @@ function StrongMindPageContent() {
     </div>
   )
 
+  const goalTitle = (goal: Goal) =>
+    goal.kind === 'process' ? goal.goalDescription : `${goal.routeGrade} ${goal.routeName}`
+
+  // "Part of: <long-term goal>" on a subgoal
+  const partOfLine = (goal: Goal) => {
+    const parent = goal.parentGoalId ? goalById.get(goal.parentGoalId) : undefined
+    if (!parent) return null
+    return (
+      <p className="mt-2 flex items-start gap-1.5 text-[13px] text-uc-text-muted">
+        <Icon name="goal" size={16} className="mt-px shrink-0" />
+        <span className="min-w-0">
+          {t('strongMind.partOf') || 'Part of'}: <span className="font-semibold text-uc-text">{goalTitle(parent)}</span>
+        </span>
+      </p>
+    )
+  }
+
+  // Long-term goal: its subgoals with how many are achieved, and the "mark achieved?" suggestion once all are
+  const subgoalSteps = (goal: ProcessGoal) => {
+    const subgoals = subgoalsOf(goals, goal.id)
+    if (subgoals.length === 0) return null
+    const achievedCount = subgoals.filter(isGoalAchieved).length
+    return (
+      <div className="mt-3 rounded-xl bg-uc-elevated p-3">
+        <div className="flex items-center justify-between gap-2">
+          <Overline>{t('strongMind.subgoals') || 'Subgoals'}</Overline>
+          <span className="text-[13px] font-bold text-uc-text-muted uc-num">
+            {t('strongMind.subgoalsAchieved', { achieved: String(achievedCount), total: String(subgoals.length) })
+              || `${achievedCount}/${subgoals.length} achieved`}
+          </span>
+        </div>
+        <div
+          className="mt-2 h-1.5 overflow-hidden rounded-full bg-uc-border"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={subgoals.length}
+          aria-valuenow={achievedCount}
+        >
+          <div className="h-full rounded-full bg-uc-success" style={{ width: `${(achievedCount / subgoals.length) * 100}%` }} />
+        </div>
+        <ul className="mt-2 space-y-1">
+          {subgoals.map(subgoal => {
+            const done = isGoalAchieved(subgoal)
+            return (
+              <li key={subgoal.id} className="flex items-start gap-2 py-1 text-[14px] leading-5">
+                <Icon
+                  name={done ? 'success' : subgoal.kind === 'project' ? 'type-lead-rock' : 'goal'}
+                  size={18}
+                  className={`mt-px shrink-0 ${done ? 'text-uc-success' : 'text-uc-text-muted'}`}
+                />
+                <span className={`min-w-0 flex-1 ${done ? 'text-uc-text-muted' : 'font-semibold text-uc-text'}`}>
+                  {goalTitle(subgoal)}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        {shouldSuggestAchieved(goal, goals) && (
+          <div className="mt-3 rounded-xl bg-uc-success-bg p-3">
+            <p className="text-[14px] font-semibold text-uc-success">
+              {t('strongMind.allSubgoalsAchieved') || 'All subgoals are achieved. Have you reached this goal too?'}
+            </p>
+            <Button variant="tonal" className="mt-2" onClick={() => markAchievedToday(goal)}>
+              <Icon name="achieved" size={18} /> {t('strongMind.markGoalAchieved') || 'Mark as achieved'}
+            </Button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // Both sheets: pick the long-term goal this one is a step towards
+  const parentSelect = (id: string, selfId: string | null) => {
+    const options = parentOptions(selfId)
+    return (
+      <div>
+        <Label htmlFor={id}>{t('strongMind.parentGoal') || 'Part of long-term goal (optional)'}</Label>
+        <Select id={id} value={parentGoalId} onChange={(e) => setParentGoalId(e.target.value)}>
+          <option value="">{t('strongMind.noParentGoal') || 'Not part of a long-term goal'}</option>
+          {options.map(goal => (
+            <option key={goal.id} value={goal.id}>
+              {timeframeLabel(goal.timeframeValue, goal.timeframeUnit)}: {goal.goalDescription}
+            </option>
+          ))}
+          {options.length === 0 && (
+            <option disabled>{t('strongMind.noLongTermGoalsToLink') || 'No long-term goals yet'}</option>
+          )}
+        </Select>
+      </div>
+    )
+  }
+
   const renderProcessGoals = (goals: typeof processGoals, title: string, emptyText: string) => (
     <div>
       <Overline className="mb-2 mt-4">
@@ -513,6 +530,7 @@ function StrongMindPageContent() {
                 </div>
                 {editDeleteButtons('process', goal.id)}
               </div>
+              {canBeParent(goal) ? subgoalSteps(goal) : partOfLine(goal)}
               <GoalProgressDisplay goalId={goal.id} goalType="process" goalName={goal.goalDescription} />
             </Card>
           ))}
@@ -642,9 +660,6 @@ function StrongMindPageContent() {
               ) : (
                 <div className="space-y-3">
                   {activeProjectGoals.map(goal => {
-                    const linkedGoal = goal.relatedProcessGoal
-                      ? processGoals.find(pg => pg.id === goal.relatedProcessGoal)
-                      : undefined
                     return (
                       <Card key={goal.id}>
                         <div className="flex items-start gap-3">
@@ -659,11 +674,7 @@ function StrongMindPageContent() {
                           </div>
                           {editDeleteButtons('project', goal.id)}
                         </div>
-                        {goal.relatedProcessGoal && (
-                          <p className="mt-2 text-[13px] text-uc-text-muted">
-                            {t('strongMind.linkedTo') || 'Linked to'}: {linkedGoal?.goalDescription || t('strongMind.unknownGoal') || 'Unknown goal'}
-                          </p>
-                        )}
+                        {partOfLine(goal)}
                         <GoalProgressDisplay goalId={goal.id} goalType="project" goalName={`${goal.routeGrade} ${goal.routeName}`} />
                       </Card>
                     )
@@ -710,6 +721,7 @@ function StrongMindPageContent() {
                         </div>
                         {editDeleteButtons(kind, goal.id)}
                       </div>
+                      {partOfLine(goal)}
                       <p className="mt-2">
                         <span className="inline-flex min-h-7 items-center gap-1.5 rounded-uc-chip bg-uc-success-bg px-2.5 text-[13px] font-bold text-uc-success uc-num">
                           <Icon name="achieved" size={16} />
@@ -831,7 +843,8 @@ function StrongMindPageContent() {
               size="lg"
               className="flex-[1.4]"
               onClick={handleAddGoal}
-              disabled={!goalDescription.trim() || !startDate}
+              isLoading={isSavingGoal}
+              disabled={!goalDescription.trim() || !startDate || isSavingGoal}
             >
               {editingProcessGoalId ? (t('common.save') || 'Save') : (t('strongMind.addGoal') || 'Add Goal')}
             </Button>
@@ -893,7 +906,14 @@ function StrongMindPageContent() {
             <p className="mt-1.5 text-[12px] text-uc-text-muted">
               {t('strongMind.longTermTooltip') || 'Timeframes ≥3 months, quarters, or years are considered long-term'}
             </p>
+            {subgoalsToUnlink > 0 && (
+              <p className="mt-2 flex items-start gap-1.5 text-[13px] font-semibold text-uc-warning">
+                <Icon name="warning" size={16} className="mt-px shrink-0" />
+                {tPlural('strongMind.subgoalsWillBeUnlinked', subgoalsToUnlink)}
+              </p>
+            )}
           </div>
+          {!isLongTerm(timeframeValue, timeframeUnit) && parentSelect('process-goal-parent', editingProcessGoalId)}
           {editingProcessGoalId && achievedField}
         </div>
       </BottomSheet>
@@ -915,7 +935,8 @@ function StrongMindPageContent() {
               size="lg"
               className="flex-[1.4]"
               onClick={handleAddRouteGoal}
-              disabled={!routeGrade || !routeName.trim() || !sectorLocation.trim()}
+              isLoading={isSavingGoal}
+              disabled={!routeGrade || !routeName.trim() || !sectorLocation.trim() || isSavingGoal}
             >
               {editingProjectGoalId ? (t('common.save') || 'Save') : (t('strongMind.addProjectGoal') || 'Add Project Goal')}
             </Button>
@@ -986,20 +1007,7 @@ function StrongMindPageContent() {
               placeholder={t('strongMind.sectorLocationPlaceholder') || 'Enter sector and location (e.g., "Ceuse, France", "Stanage, UK")...'}
             />
           </div>
-          <div>
-            <Label htmlFor="project-goal-related">{t('strongMind.relatedProcessGoal') || 'Related Process Goal (Optional)'}</Label>
-            <Select id="project-goal-related" value={relatedProcessGoal} onChange={(e) => setRelatedProcessGoal(e.target.value)}>
-              <option value="">{t('strongMind.noRelation') || 'No relation to process goal'}</option>
-              {processGoals.map(goal => (
-                <option key={goal.id} value={goal.id}>
-                  {goal.timeframeValue} {t(`strongMind.${goal.timeframeUnit}`) || goal.timeframeUnit}: {goal.goalDescription}
-                </option>
-              ))}
-              {processGoals.length === 0 && (
-                <option disabled>{t('strongMind.noProcessGoalsToLink') || 'No process goals created yet'}</option>
-              )}
-            </Select>
-          </div>
+          {parentSelect('project-goal-parent', editingProjectGoalId)}
           {editingProjectGoalId && achievedField}
         </div>
       </BottomSheet>
@@ -1009,7 +1017,9 @@ function StrongMindPageContent() {
         onClose={() => setDeletingGoal(null)}
         onConfirm={handleConfirmDelete}
         title={t('strongMind.deleteGoalTitle') || 'Delete goal?'}
-        message={t('strongMind.deleteGoalConfirm') || 'Are you sure you want to delete this goal?'}
+        message={deletingGoal && subgoalsOf(goals, deletingGoal.id).length > 0
+          ? (t('strongMind.deleteParentGoalConfirm') || 'Are you sure you want to delete this goal? Its subgoals stay as standalone goals.')
+          : (t('strongMind.deleteGoalConfirm') || 'Are you sure you want to delete this goal?')}
         confirmText={t('common.delete') || 'Delete'}
         cancelText={t('common.cancel') || 'Cancel'}
         variant="danger"

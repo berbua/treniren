@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
       tags,
       plans,
       periods,
+      goals,
       userProfile,
       userData
     ] = await Promise.all([
@@ -137,6 +138,12 @@ export async function GET(request: NextRequest) {
       prisma.period.findMany({
         where: { userId },
         orderBy: { startDate: 'desc' }
+      }),
+
+      // Strong Mind goals (subgoals point at their long-term goal with parentId)
+      prisma.goal.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'asc' }
       }),
       
       // User Profile
@@ -359,6 +366,11 @@ export async function GET(request: NextRequest) {
         endDate: period.endDate?.toISOString() || null,
         createdAt: period.createdAt.toISOString(),
         updatedAt: period.updatedAt.toISOString()
+      })),
+      goals: goals.map(goal => ({
+        ...goal,
+        createdAt: goal.createdAt.toISOString(),
+        updatedAt: goal.updatedAt.toISOString()
       }))
     };
 

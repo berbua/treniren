@@ -9,7 +9,8 @@ import { calculateCycleInfo } from '@/lib/cycle-utils';
 import CycleInfoComponent from './CycleInfo';
 import { ClimbsSection } from './ClimbsSection';
 import { ProcessGoalsSection } from './ProcessGoalsSection';
-import { ProcessGoal, ProjectGoal, isGoalAchieved, markGoalsAchieved } from '@/lib/strong-mind-goals';
+import { Goal, isGoalAchieved } from '@/lib/strong-mind-goals';
+import { useGoals } from '@/hooks/useGoals';
 import { plannedSessionNotes } from '@/lib/plan-import';
 import type { PlannedSession } from '@/types/plan';
 import TagSelector from './TagSelector';
@@ -107,32 +108,6 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
       }
     }
   }, [initialData?.startTime, defaultDate])
-
-  // Load goals from localStorage
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const storedProcessGoals = localStorage.getItem('processGoals')
-      const storedProjectGoals = localStorage.getItem('projectGoals')
-      
-      if (storedProcessGoals) {
-        try {
-          const goals = JSON.parse(storedProcessGoals)
-          setProcessGoals(goals)
-        } catch (e) {
-          console.error('Error parsing process goals:', e)
-        }
-      }
-      
-      if (storedProjectGoals) {
-        try {
-          const goals = JSON.parse(storedProjectGoals)
-          setProjectGoals(goals)
-        } catch (e) {
-          console.error('Error parsing project goals:', e)
-        }
-      }
-    }
-  }, [])
 
   // Load selected goals from initialData
   useEffect(() => {
@@ -243,8 +218,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
     frequency: 'weekly' as 'daily' | 'weekly' | 'custom',
     customDays: 7,
   });
-  const [processGoals, setProcessGoals] = useState<ProcessGoal[]>([]);
-  const [projectGoals, setProjectGoals] = useState<ProjectGoal[]>([]);
+  const { goals, processGoals, projectGoals } = useGoals();
   const [selectedProcessGoalIds, setSelectedProcessGoalIds] = useState<Set<string>>(new Set());
   const [selectedProjectGoalIds, setSelectedProjectGoalIds] = useState<Set<string>>(new Set());
 
@@ -502,10 +476,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
     } else {
       await onSubmit(workoutData)
     }
-
-    // Goals achieved in this workout move to Strong Mind's achieved goals
-    markGoalsAchieved('process', mentalState.processGoals.filter(pg => pg.achieved).map(pg => pg.goalId), workoutData.date)
-    markGoalsAchieved('project', mentalState.projectGoals.filter(pg => pg.completed).map(pg => pg.goalId), workoutData.date)
+    // Goals achieved in this workout are marked achieved by the workouts API
   };
 
   // Calculate recurring dates. Steps over day numbers so the DST change can't shift or repeat a day.
@@ -590,6 +561,15 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
   ]);
   const linkableProcessGoals = processGoals.filter(goal => !isGoalAchieved(goal) || initiallyLinkedGoalIds.has(goal.id));
   const linkableProjectGoals = projectGoals.filter(goal => !isGoalAchieved(goal) || initiallyLinkedGoalIds.has(goal.id));
+  // The long-term goal a subgoal belongs to, shown under it
+  const parentGoalLine = (goal: Goal) => {
+    const parent = goal.parentGoalId ? goals.find(g => g.id === goal.parentGoalId) : undefined;
+    return parent?.kind === 'process' ? (
+      <div className="text-xs text-uc-text-muted mt-0.5">
+        {t('strongMind.partOf') || 'Part of'}: {parent.goalDescription}
+      </div>
+    ) : null;
+  };
   const selectedVolume = getTrainingVolumes(t).find(volume => volume.value === formData.trainingVolume);
 
   const clearRecurringError = () => {
@@ -744,6 +724,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
                                 {t('strongMind.startingFrom') || 'starting from'} {new Date(goal.startDate).toLocaleDateString()}
                               </div>
                             )}
+                            {parentGoalLine(goal)}
                           </div>
                         </label>
                       ))}
@@ -780,6 +761,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
                               <WorkoutIcon workoutType={goal.climbingType === 'route' ? 'LEAD_ROCK' : 'BOULDERING'} size={16} />
                               {goal.climbingType === 'route' ? 'Route' : 'Boulder'} • {goal.gradeSystem}
                             </div>
+                            {parentGoalLine(goal)}
                           </div>
                         </label>
                       ))}

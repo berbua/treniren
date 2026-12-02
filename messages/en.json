@@ -1735,7 +1735,20 @@
     "achievedDate": "Date achieved",
     "markGoalAchieved": "Goal achieved in this session",
     "processAchievedHint": "Tap the trophy if you achieved the goal in this session.",
-    "classifiedAs": "Classified as"
+    "classifiedAs": "Classified as",
+    "partOf": "Part of",
+    "subgoals": "Subgoals",
+    "subgoalsAchieved": "{{achieved}}/{{total}} achieved",
+    "allSubgoalsAchieved": "All subgoals are achieved. Is this goal reached too?",
+    "markGoalAchieved": "Mark as achieved",
+    "subgoalsWillBeUnlinked": {
+      "one": "Short-term goals can't have subgoals. Its {{count}} subgoal will become a standalone goal.",
+      "other": "Short-term goals can't have subgoals. Its {{count}} subgoals will become standalone goals."
+    },
+    "parentGoal": "Part of long-term goal (optional)",
+    "noParentGoal": "Not part of a long-term goal",
+    "noLongTermGoalsToLink": "No long-term goals yet",
+    "deleteParentGoalConfirm": "Are you sure you want to delete this goal? Its subgoals stay as standalone goals."
   },
   "quickLog": {
     "title": "Quick Log",

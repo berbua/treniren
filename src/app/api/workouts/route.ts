@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client'
 import { requireAuth } from '@/lib/auth-helpers'
 import { CreateWorkoutSchema, formatValidationError } from '@/lib/validation'
 import { applySecurity } from '@/lib/api-security'
+import { markGoalsAchievedFromWorkout } from '@/lib/goals-db'
 
 // GET /api/workouts - Get all workouts for a user (with pagination support)
 export async function GET(request: NextRequest) {
@@ -289,6 +290,8 @@ export async function POST(request: NextRequest) {
         },
       },
     })
+
+    await markGoalsAchievedFromWorkout(prisma, user.id, mentalState, date)
 
     return NextResponse.json(workout, { status: 201 })
   } catch (error) {
