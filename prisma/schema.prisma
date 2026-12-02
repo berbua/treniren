@@ -210,6 +210,10 @@ model UserProfile {
   // Strong Mind fields (focus, falls, comfort zone) on lead climbs
   strongMindTrackingEnabled Boolean @default(false)
   strongMindPromptAnswered  Boolean @default(false) // The one-time "Track your headspace on lead?" question, or a change in Profile
+  // Preferences that follow the user across devices (moved from localStorage on 2026-12-02)
+  language             String? // en | pl; null = not chosen yet, the device's choice is used
+  cycleConsentDeclined Boolean @default(false) // Said no to cycle tracking; the consent prompt isn't shown again
+  notificationSettings Json? // Reminder switches (NotificationSettings without pushNotificationsEnabled, which is per device)
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

@@ -15,6 +15,34 @@ const isLegacyNotificationSettings = (value: string | null): boolean => {
   }
 }
 
+// Reminder switches kept in the profile. pushNotificationsEnabled stays on each device (it needs that device's
+// permission and push subscription), so it's never stored here.
+const BOOLEAN_SETTINGS = [
+  'cycleRemindersEnabled',
+  'cycleOverdueEnabled',
+  'latePeriodNotificationsEnabled',
+  'workoutRemindersEnabled',
+  'workoutInactivityEnabled',
+  'mentalReminderEnabled',
+  'fallsReminderEnabled',
+  'injuryPhaseNotificationEnabled',
+] as const
+const INJURY_PHASES = ['menstrual', 'follicular', 'ovulation', 'earlyLuteal', 'lateLuteal']
+
+const parseNotificationSettings = (value: unknown): Record<string, boolean | number | string> | null => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const input = value as Record<string, unknown>
+  const result: Record<string, boolean | number | string> = {}
+  for (const key of BOOLEAN_SETTINGS) {
+    if (typeof input[key] === 'boolean') result[key] = input[key] as boolean
+  }
+  const days = input.workoutInactivityDays
+  if (typeof days === 'number' && Number.isInteger(days) && days >= 1 && days <= 60) result.workoutInactivityDays = days
+  const phase = input.injuryPhaseNotificationPhase
+  if (typeof phase === 'string' && INJURY_PHASES.includes(phase)) result.injuryPhaseNotificationPhase = phase
+  return result
+}
+
 // GET /api/user-profile - Get user profile
 export async function GET(request: NextRequest) {
   try {
@@ -61,7 +89,10 @@ export async function POST(request: NextRequest) {
       useAutoMonthlyGoal,
       workoutTypeGoals,
       strongMindTrackingEnabled,
-      strongMindPromptAnswered
+      strongMindPromptAnswered,
+      language,
+      cycleConsentDeclined,
+      notificationSettings
     } = body
     const user = await requireAuth(request)
     
@@ -104,6 +135,21 @@ export async function POST(request: NextRequest) {
     // Strong Mind setting
     if (typeof strongMindTrackingEnabled === 'boolean') updateData.strongMindTrackingEnabled = strongMindTrackingEnabled
     if (typeof strongMindPromptAnswered === 'boolean') updateData.strongMindPromptAnswered = strongMindPromptAnswered
+    // Preferences synced across devices
+    if (language !== undefined) {
+      if (language !== 'en' && language !== 'pl') {
+        return NextResponse.json({ error: 'Invalid language' }, { status: 400 })
+      }
+      updateData.language = language
+    }
+    if (typeof cycleConsentDeclined === 'boolean') updateData.cycleConsentDeclined = cycleConsentDeclined
+    if (notificationSettings !== undefined) {
+      const parsedSettings = parseNotificationSettings(notificationSettings)
+      if (!parsedSettings) {
+        return NextResponse.json({ error: 'Invalid notification settings' }, { status: 400 })
+      }
+      updateData.notificationSettings = parsedSettings as Prisma.InputJsonValue
+    }
     
     const profile = await prisma.userProfile.upsert({
       where: { userId: user.id },

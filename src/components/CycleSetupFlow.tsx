@@ -6,6 +6,7 @@ import { useCycle } from '@/contexts/CycleContext'
 import { useNotifications } from '@/contexts/NotificationContext'
 import CycleConsentModal from './CycleConsentModal'
 import CycleSetupForm from './CycleSetupForm'
+import { loadProfilePreferences, saveProfilePreferences } from '@/lib/user-profile-client'
 
 export default function CycleSetupFlow() {
   const { data: session, status } = useSession()
@@ -24,22 +25,26 @@ export default function CycleSetupFlow() {
     }
   }, [status])
 
-  // Show consent modal on first visit if cycle tracking is not enabled
+  // Show consent modal on first visit if cycle tracking is not enabled and the user hasn't said no
+  // (on any device: the "no" is kept in the profile; an older "no" saved only on this device is moved there)
   useEffect(() => {
-    if (!isLoading && !hasCheckedConsent) {
-      // Check if user has previously declined consent (client-side only)
-      const hasDeclinedConsent = localStorage.getItem('cycle-consent-declined') === 'true'
-      
-      // Only show consent if:
-      // 1. Not loading AND
-      // 2. Cycle tracking is not enabled AND
-      // 3. User hasn't previously declined consent
-      if (!isCycleTrackingEnabled && !hasDeclinedConsent) {
+    if (isLoading || hasCheckedConsent || status !== 'authenticated') return
+    let cancelled = false
+    loadProfilePreferences().then(profile => {
+      if (cancelled) return
+      const declinedHere = (() => {
+        try { return localStorage.getItem('cycle-consent-declined') === 'true' } catch { return false }
+      })()
+      if (declinedHere && profile && !profile.cycleConsentDeclined) {
+        saveProfilePreferences({ cycleConsentDeclined: true })
+      }
+      if (!isCycleTrackingEnabled && !declinedHere && !profile?.cycleConsentDeclined) {
         setShowConsent(true)
       }
       setHasCheckedConsent(true)
-    }
-  }, [isLoading, isCycleTrackingEnabled, hasCheckedConsent])
+    })
+    return () => { cancelled = true }
+  }, [isLoading, isCycleTrackingEnabled, hasCheckedConsent, status])
 
   // Don't show any cycle modals if user is not authenticated or during logout
   if (status === 'loading' || !session?.user) {
@@ -67,10 +72,11 @@ export default function CycleSetupFlow() {
 
   const handleConsentDecline = () => {
     setShowConsent(false)
-    // User declined, remember this choice
+    // User declined, remember this choice (on this device and in the profile)
     if (typeof window !== 'undefined') {
       localStorage.setItem('cycle-consent-declined', 'true')
     }
+    saveProfilePreferences({ cycleConsentDeclined: true })
   }
 
   const handleSetupComplete = async (settings: { cycleLength: number; lastPeriodDate: Date; timezone: string; latePeriodNotifications?: boolean }) => {

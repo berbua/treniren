@@ -1,6 +1,8 @@
 'use client'
 
 import React, { createContext, useContext, useState, useEffect } from 'react'
+import { useSession } from 'next-auth/react'
+import { forgetProfilePreferences, loadProfilePreferences, saveProfilePreferences } from '@/lib/user-profile-client'
 
 type Language = 'en' | 'pl'
 
@@ -101,6 +103,30 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  // Signed in: the language saved in the profile wins; a profile without one takes this device's choice
+  const { status } = useSession()
+  const isAuthenticated = status === 'authenticated'
+  useEffect(() => {
+    if (status === 'unauthenticated') forgetProfilePreferences()
+    if (!isAuthenticated || !isInitialized) return
+    let cancelled = false
+    loadProfilePreferences().then(profile => {
+      if (cancelled || !profile) return
+      if (profile.language === 'en' || profile.language === 'pl') {
+        setLanguageState(profile.language)
+        try {
+          localStorage.setItem('language', profile.language)
+        } catch {
+          // Storage blocked: the profile still has it
+        }
+      } else {
+        const saved = (() => { try { return localStorage.getItem('language') } catch { return null } })()
+        if (saved === 'en' || saved === 'pl') saveProfilePreferences({ language: saved })
+      }
+    })
+    return () => { cancelled = true }
+  }, [status, isAuthenticated, isInitialized])
+
   const setLanguage = (lang: Language) => {
     if (!isInitialized) {
       return
@@ -109,6 +135,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       localStorage.setItem('language', lang)
     }
+    if (isAuthenticated) saveProfilePreferences({ language: lang })
   }
 
   const t = (key: string, params?: Record<string, string | number>): string => {

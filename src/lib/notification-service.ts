@@ -304,6 +304,16 @@ class NotificationService {
     return this.getDefaultSettings();
   }
 
+  // Whether this device has switches saved (to move them to the profile once)
+  hasSavedSettings(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      return localStorage.getItem('notification-settings') !== null;
+    } catch {
+      return false;
+    }
+  }
+
   // Save notification settings
   saveSettings(settings: NotificationSettings): void {
     if (typeof window !== 'undefined') {

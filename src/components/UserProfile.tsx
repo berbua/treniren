@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { saveProfilePreferences } from '@/lib/user-profile-client';
 import { useSession } from 'next-auth/react';
 import { useCycle } from '@/contexts/CycleContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -634,11 +635,12 @@ export const UserProfile = ({ onClose, onPhotoUpdate, initialTab = 'profile' }: 
                 ) : (
                   <Button
                     variant="tonal"
-                    onClick={() => {
-                      // Reset consent choice to show consent modal again
+                    onClick={async () => {
+                      // Reset consent choice (here and in the profile) to show consent modal again
                       if (typeof window !== 'undefined') {
                         localStorage.removeItem('cycle-consent-declined')
                       }
+                      await saveProfilePreferences({ cycleConsentDeclined: false })
                       // Force page reload to trigger consent modal
                       window.location.reload()
                     }}

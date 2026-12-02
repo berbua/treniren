@@ -249,7 +249,7 @@ async function backupDatabase() {
       'Exercise', 'Event', 'EventTag', 'Tag',
       'Routine', 'RoutineExercise', 'RoutineVariation', 'Plan', 'PlanTag',
       'FingerboardProtocol', 'FingerboardProtocolHang', 'FingerboardTestingProtocol', 'FingerboardTestHang',
-      'FingerboardTestResult', 'PushSubscription', 'Period', 'PasswordResetToken',
+      'FingerboardTestResult', 'PushSubscription', 'Period', 'Goal', 'PasswordResetToken',
     ]);
     for (const model of Prisma.dmmf.datamodel.models) {
       if (covered.has(model.name)) continue;

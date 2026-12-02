@@ -10,6 +10,7 @@ import { useSession } from 'next-auth/react';
 import { useCycle } from './CycleContext';
 import { useLanguage } from './LanguageContext';
 import { localizeNotification } from '@/lib/notification-text';
+import { loadProfilePreferences, saveProfilePreferences } from '@/lib/user-profile-client';
 
 interface NotificationContextType {
   messages: NotificationMessage[];
@@ -27,6 +28,12 @@ interface NotificationContextType {
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
+
+// What goes to the profile: everything but push on/off, which needs each device's own permission
+const syncedSettings = ({ pushNotificationsEnabled, ...rest }: NotificationSettings) => {
+  void pushNotificationsEnabled;
+  return rest;
+};
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { cycleSettings, isCycleTrackingEnabled } = useCycle();
@@ -72,6 +79,33 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setUnreadCount(notificationService.getUnreadCount());
     setSettings(notificationService.getSettings());
   }, []);
+
+  // Reminder switches follow the user across devices (profile.notificationSettings). Push on/off stays per device.
+  // A profile without them yet takes this device's saved switches.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    loadProfilePreferences().then(profile => {
+      if (cancelled || !profile) return;
+      const local = notificationService.getSettings();
+      if (profile.notificationSettings && typeof profile.notificationSettings === 'object') {
+        const merged: NotificationSettings = {
+          ...notificationService.getDefaultSettings(),
+          ...(profile.notificationSettings as Partial<NotificationSettings>),
+          pushNotificationsEnabled: local.pushNotificationsEnabled,
+        };
+        notificationService.saveSettings(merged);
+        setSettings(merged);
+      } else if (notificationService.hasSavedSettings()) {
+        saveProfilePreferences({ notificationSettings: syncedSettings(local) });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [isAuthenticated]);
+
+  // The inactivity-days field saves on every keystroke: send the last value only
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
 
   // Subscribe to message updates
   useEffect(() => {
@@ -271,6 +305,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const updateSettings = (newSettings: NotificationSettings) => {
     setSettings(newSettings);
     notificationService.saveSettings(newSettings);
+    if (!isAuthenticated) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      saveProfilePreferences({ notificationSettings: syncedSettings(newSettings) });
+    }, 800);
   };
 
   const addMessage = (message: Omit<NotificationMessage, 'id' | 'timestamp' | 'read'>): NotificationMessage => {
