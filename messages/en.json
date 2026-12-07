@@ -1745,9 +1745,14 @@
       "one": "Short-term goals can't have subgoals. Its {{count}} subgoal will become a standalone goal.",
       "other": "Short-term goals can't have subgoals. Its {{count}} subgoals will become standalone goals."
     },
+    "longerSubgoalsWillBeUnlinked": {
+      "one": "A goal can only have shorter subgoals. Its {{count}} subgoal that's as long or longer will become a standalone goal.",
+      "other": "A goal can only have shorter subgoals. Its {{count}} subgoals that are as long or longer will become standalone goals."
+    },
     "parentGoal": "Part of long-term goal (optional)",
     "noParentGoal": "Not part of a long-term goal",
     "noLongTermGoalsToLink": "No long-term goals yet",
+    "noLongerGoalsToLink": "No longer goals yet",
     "deleteParentGoalConfirm": "Are you sure you want to delete this goal? Its subgoals stay as standalone goals."
   },
   "quickLog": {

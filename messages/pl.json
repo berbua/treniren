@@ -1763,9 +1763,16 @@
       "many": "Cel krótkoterminowy nie może mieć podcelów. {{count}} podcelów stanie się osobnymi celami.",
       "other": "Cel krótkoterminowy nie może mieć podcelów. {{count}} podcelu stanie się osobnymi celami."
     },
+    "longerSubgoalsWillBeUnlinked": {
+      "one": "Cel może mieć tylko krótsze podcele. {{count}} podcel, który jest tak samo długi lub dłuższy, stanie się osobnym celem.",
+      "few": "Cel może mieć tylko krótsze podcele. {{count}} podcele, które są tak samo długie lub dłuższe, staną się osobnymi celami.",
+      "many": "Cel może mieć tylko krótsze podcele. {{count}} podcelów, które są tak samo długie lub dłuższe, stanie się osobnymi celami.",
+      "other": "Cel może mieć tylko krótsze podcele. {{count}} podcelu, które są tak samo długie lub dłuższe, stanie się osobnymi celami."
+    },
     "parentGoal": "Część celu długoterminowego (opcjonalnie)",
     "noParentGoal": "Nie jest częścią celu długoterminowego",
     "noLongTermGoalsToLink": "Brak celów długoterminowych",
+    "noLongerGoalsToLink": "Brak dłuższych celów",
     "deleteParentGoalConfirm": "Czy na pewno usunąć ten cel? Jego podcele zostaną jako osobne cele."
   },
   "quickLog": {

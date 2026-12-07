@@ -1,7 +1,7 @@
-// Server helpers for Strong Mind goals: maps database rows to the client shape and checks the one-level rule
+// Server helpers for Strong Mind goals: maps database rows to the client shape and checks the nesting rules
 import { Goal as GoalRow, Prisma } from '@prisma/client'
 import { z } from 'zod'
-import { Goal, TIMEFRAME_UNITS, isLongTerm } from '@/lib/strong-mind-goals'
+import { Goal, TIMEFRAME_UNITS, fitsUnder, isLongTerm } from '@/lib/strong-mind-goals'
 import { toStoredDateString } from '@/lib/date-utils'
 
 type Db = Prisma.TransactionClient
@@ -87,22 +87,40 @@ export const goalInputToData = (input: GoalInput) => {
 }
 
 export class GoalRuleError extends Error {
-  constructor(public code: 'PARENT_NOT_FOUND' | 'PARENT_NOT_LONG_TERM' | 'LONG_TERM_CANNOT_BE_SUBGOAL') {
+  constructor(public code: 'PARENT_NOT_FOUND' | 'PARENT_NOT_LONG_TERM' | 'PARENT_NOT_LONGER') {
     super(code)
   }
 }
 
-// One level only: the parent must be the user's own long-term process goal, and a long-term goal can't be a subgoal
+// The parent must be the user's own long-term process goal, longer than the goal itself if that's a process goal
+// (strictly longer parents also mean a goal can't end up under its own subgoal)
 export const checkParent = async (db: Db, userId: string, input: GoalInput, goalId?: string) => {
   if (!input.parentGoalId) return
-  if (input.kind === 'process' && isLongTerm(input.timeframeValue, input.timeframeUnit)) {
-    throw new GoalRuleError('LONG_TERM_CANNOT_BE_SUBGOAL')
-  }
   const parent = await db.goal.findFirst({ where: { id: input.parentGoalId, userId } })
   if (!parent || parent.id === goalId) throw new GoalRuleError('PARENT_NOT_FOUND')
-  if (parent.kind !== 'PROCESS' || !isLongTerm(parent.timeframeValue ?? 0, parent.timeframeUnit ?? '')) {
+  const parentTimeframe = { timeframeValue: parent.timeframeValue ?? 0, timeframeUnit: parent.timeframeUnit ?? '' }
+  if (parent.kind !== 'PROCESS' || !isLongTerm(parentTimeframe.timeframeValue, parentTimeframe.timeframeUnit)) {
     throw new GoalRuleError('PARENT_NOT_LONG_TERM')
   }
+  if (!fitsUnder(parentTimeframe, input)) throw new GoalRuleError('PARENT_NOT_LONGER')
+}
+
+// After a process goal's timeframe changes: subgoals that no longer fit under it become standalone goals
+export const unlinkSubgoalsThatDontFit = async (
+  db: Db,
+  userId: string,
+  goalId: string,
+  timeframe: { timeframeValue: string | number; timeframeUnit: string },
+) => {
+  const children = await db.goal.findMany({ where: { userId, parentId: goalId } })
+  const longTerm = isLongTerm(timeframe.timeframeValue, timeframe.timeframeUnit)
+  const toUnlink = children.filter(child => !longTerm || (child.kind === 'PROCESS' && !fitsUnder(timeframe, {
+    kind: 'process',
+    timeframeValue: child.timeframeValue ?? 0,
+    timeframeUnit: child.timeframeUnit ?? '',
+  })))
+  if (toUnlink.length === 0) return
+  await db.goal.updateMany({ where: { userId, id: { in: toUnlink.map(child => child.id) } }, data: { parentId: null } })
 }
 
 // Goals ticked as achieved in a workout move to Strong Mind's achieved goals, dated with the workout's day

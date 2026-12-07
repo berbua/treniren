@@ -1,7 +1,9 @@
 // Strong Mind goals, stored in the database (/api/goals). Until 2026-12-02 they lived in localStorage
 // ('processGoals' / 'projectGoals'); useGoals imports those once per device.
 //
-// One level of nesting: a long-term process goal can have subgoals (short-term process goals and project goals).
+// Nesting: a long-term process goal can have subgoals (process goals shorter than it, and project goals).
+// A long-term goal can be a subgoal of a longer one (6 months under 1 year), so chains can go several levels deep.
+// Every parent is strictly longer than its process subgoals, which also rules out cycles.
 // achievedAt: the date (YYYY-MM-DD) the goal was achieved, null = not achieved.
 
 export interface ProcessGoal {
@@ -45,10 +47,23 @@ export const isLongTerm = (value: string | number, unit: string): boolean => {
 export const isLongTermGoal = (goal: Goal): goal is ProcessGoal =>
   goal.kind === 'process' && isLongTerm(goal.timeframeValue, goal.timeframeUnit)
 
-// Only long-term goals can have subgoals, and a long-term goal can't be a subgoal itself
+// Length in twelfths of a day, only used to compare timeframes: whole numbers, and 12 months = 4 quarters = 1 year
+const UNIT_LENGTH: Record<string, number> = { days: 12, weeks: 84, months: 365, quarters: 1095, year: 4380, years: 4380 }
+const timeframeLength = (value: string | number, unit: string): number => (Number(value) || 0) * (UNIT_LENGTH[unit] ?? 0)
+
+// Only long-term goals can have subgoals
 export const canBeParent = isLongTermGoal
-export const canHaveParent = (goal: Pick<Goal, 'kind'> & Partial<Pick<ProcessGoal, 'timeframeValue' | 'timeframeUnit'>>) =>
-  goal.kind === 'project' || !isLongTerm(goal.timeframeValue ?? '', goal.timeframeUnit ?? '')
+
+type Timeframe = { timeframeValue: string | number; timeframeUnit: string }
+type GoalShape = Pick<Goal, 'kind'> & Partial<Timeframe>
+
+// A goal fits under a long-term goal if it's a project goal or a process goal with a shorter timeframe
+export const fitsUnder = (
+  parent: Timeframe,
+  child: GoalShape,
+): boolean =>
+  child.kind === 'project'
+  || timeframeLength(parent.timeframeValue, parent.timeframeUnit) > timeframeLength(child.timeframeValue ?? '', child.timeframeUnit ?? '')
 
 export const subgoalsOf = (goals: Goal[], parentId: string) => goals.filter(goal => goal.parentGoalId === parentId)
 

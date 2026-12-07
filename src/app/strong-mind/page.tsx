@@ -14,6 +14,7 @@ import {
   ProcessGoal,
   ProjectGoal,
   canBeParent,
+  fitsUnder,
   isGoalAchieved,
   isLongTerm,
   shouldSuggestAchieved,
@@ -180,12 +181,21 @@ function StrongMindPageContent() {
   ) : []
 
   const goalById = new Map(goals.map(goal => [goal.id, goal]))
-  // Long-term goals a goal can be part of; the current parent stays listed even once it's achieved
-  const parentOptions = (selfId: string | null) =>
-    processGoals.filter(goal => canBeParent(goal) && goal.id !== selfId && (!isGoalAchieved(goal) || goal.id === parentGoalId))
-  // Editing a long-term goal down to short-term unlinks its subgoals
-  const subgoalsToUnlink = editingProcessGoalId && !isLongTerm(timeframeValue, timeframeUnit)
-    ? subgoalsOf(goals, editingProcessGoalId).length
+  // The goal being edited in the open sheet, as far as choosing its parent goes
+  const processDraftShape = { kind: 'process' as const, timeframeValue, timeframeUnit }
+  const projectDraftShape = { kind: 'project' as const }
+  // Long-term goals a goal can be part of: longer than it (so never one of its own subgoals);
+  // the current parent stays listed even once it's achieved
+  const parentOptions = (selfId: string | null, draft: typeof processDraftShape | typeof projectDraftShape) =>
+    processGoals.filter(goal =>
+      canBeParent(goal)
+      && goal.id !== selfId
+      && fitsUnder(goal, draft)
+      && (!isGoalAchieved(goal) || goal.id === parentGoalId))
+  // Shortening a goal unlinks the subgoals that no longer fit under it (all of them if it becomes short-term)
+  const draftIsLongTerm = isLongTerm(timeframeValue, timeframeUnit)
+  const subgoalsToUnlink = editingProcessGoalId
+    ? subgoalsOf(goals, editingProcessGoalId).filter(sub => !draftIsLongTerm || !fitsUnder(processDraftShape, sub)).length
     : 0
 
   const achievedGoals = [
@@ -245,8 +255,10 @@ function StrongMindPageContent() {
       timeframeUnit,
       startDate,
       goalDescription,
-      // Long-term goals have subgoals, they can't be one
-      parentGoalId: isLongTerm(timeframeValue, timeframeUnit) ? null : parentGoalId || null,
+      // A parent that's no longer longer than this goal (its timeframe was changed) is dropped
+      parentGoalId: parentOptions(editingProcessGoalId, processDraftShape).some(goal => goal.id === parentGoalId)
+        ? parentGoalId
+        : null,
       achievedAt: editingProcessGoalId ? achievedDate || null : null,
     }, closeProcessSheet)
   }
@@ -487,12 +499,13 @@ function StrongMindPageContent() {
   }
 
   // Both sheets: pick the long-term goal this one is a step towards
-  const parentSelect = (id: string, selfId: string | null) => {
-    const options = parentOptions(selfId)
+  const parentSelect = (id: string, selfId: string | null, draft: typeof processDraftShape | typeof projectDraftShape) => {
+    const options = parentOptions(selfId, draft)
+    const value = options.some(goal => goal.id === parentGoalId) ? parentGoalId : ''
     return (
       <div>
         <Label htmlFor={id}>{t('strongMind.parentGoal') || 'Part of long-term goal (optional)'}</Label>
-        <Select id={id} value={parentGoalId} onChange={(e) => setParentGoalId(e.target.value)}>
+        <Select id={id} value={value} onChange={(e) => setParentGoalId(e.target.value)}>
           <option value="">{t('strongMind.noParentGoal') || 'Not part of a long-term goal'}</option>
           {options.map(goal => (
             <option key={goal.id} value={goal.id}>
@@ -500,7 +513,11 @@ function StrongMindPageContent() {
             </option>
           ))}
           {options.length === 0 && (
-            <option disabled>{t('strongMind.noLongTermGoalsToLink') || 'No long-term goals yet'}</option>
+            <option disabled>
+              {draft.kind === 'process' && isLongTerm(draft.timeframeValue, draft.timeframeUnit)
+                ? t('strongMind.noLongerGoalsToLink') || 'No longer goals yet'
+                : t('strongMind.noLongTermGoalsToLink') || 'No long-term goals yet'}
+            </option>
           )}
         </Select>
       </div>
@@ -530,7 +547,8 @@ function StrongMindPageContent() {
                 </div>
                 {editDeleteButtons('process', goal.id)}
               </div>
-              {canBeParent(goal) ? subgoalSteps(goal) : partOfLine(goal)}
+              {partOfLine(goal)}
+              {canBeParent(goal) && subgoalSteps(goal)}
               <GoalProgressDisplay goalId={goal.id} goalType="process" goalName={goal.goalDescription} />
             </Card>
           ))}
@@ -909,11 +927,11 @@ function StrongMindPageContent() {
             {subgoalsToUnlink > 0 && (
               <p className="mt-2 flex items-start gap-1.5 text-[13px] font-semibold text-uc-warning">
                 <Icon name="warning" size={16} className="mt-px shrink-0" />
-                {tPlural('strongMind.subgoalsWillBeUnlinked', subgoalsToUnlink)}
+                {tPlural(draftIsLongTerm ? 'strongMind.longerSubgoalsWillBeUnlinked' : 'strongMind.subgoalsWillBeUnlinked', subgoalsToUnlink)}
               </p>
             )}
           </div>
-          {!isLongTerm(timeframeValue, timeframeUnit) && parentSelect('process-goal-parent', editingProcessGoalId)}
+          {parentSelect('process-goal-parent', editingProcessGoalId, processDraftShape)}
           {editingProcessGoalId && achievedField}
         </div>
       </BottomSheet>
@@ -1007,7 +1025,7 @@ function StrongMindPageContent() {
               placeholder={t('strongMind.sectorLocationPlaceholder') || 'Enter sector and location (e.g., "Ceuse, France", "Stanage, UK")...'}
             />
           </div>
-          {parentSelect('project-goal-parent', editingProjectGoalId)}
+          {parentSelect('project-goal-parent', editingProjectGoalId, projectDraftShape)}
           {editingProjectGoalId && achievedField}
         </div>
       </BottomSheet>

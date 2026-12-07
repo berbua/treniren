@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-helpers'
 import { applySecurity } from '@/lib/api-security'
-import { GoalInputSchema, GoalRuleError, checkParent, goalInputToData, toGoalDto } from '@/lib/goals-db'
-import { isLongTerm } from '@/lib/strong-mind-goals'
+import { GoalInputSchema, GoalRuleError, checkParent, goalInputToData, toGoalDto, unlinkSubgoalsThatDontFit } from '@/lib/goals-db'
 
 // PUT /api/goals/[id] - Update a goal (the whole goal is sent)
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -29,10 +28,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     const goal = await prisma.$transaction(async (tx) => {
       await checkParent(tx, user.id, input, id)
-      // A long-term goal shortened to short-term can't keep its subgoals: they become standalone goals
-      if (input.kind === 'process' && !isLongTerm(input.timeframeValue, input.timeframeUnit)) {
-        await tx.goal.updateMany({ where: { userId: user.id, parentId: id }, data: { parentId: null } })
-      }
+      // A shortened goal keeps only the subgoals that still fit under it; the rest become standalone goals
+      if (input.kind === 'process') await unlinkSubgoalsThatDontFit(tx, user.id, id, input)
       return tx.goal.update({ where: { id }, data: goalInputToData(input) })
     })
     return NextResponse.json(toGoalDto(goal))
