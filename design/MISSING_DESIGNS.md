@@ -502,6 +502,8 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
   A skipped plan is muted and struck through with "Skipped · reason" and **Undo skip**; on the month grid it's a
   crossed-out hollow dot. The calendar day sheet's Add choices get a 4th tile **Skipped session** (type + reason + note).
   Statistics: **Plan adherence** card (done / skipped / not marked, stacked bar, most common reasons).
+  With cycle tracking also a **Skips by cycle phase** card (all history): 5 phase tiles with skip counts (most ringed)
+  and "Why, per phase" lines ("Late luteal: Tired 3 · Illness 1"), same tile style as Injuries by phase.
 
 ### Workouts list (/workouts) — no design
 - Header with Goals 🎯, Info toggle, Add.

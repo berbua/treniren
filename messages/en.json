@@ -1970,6 +1970,9 @@
     "done": "Done",
     "notMarked": "Not marked",
     "topSkipReasons": "Most common reasons",
-    "noPlansInRange": "No planned or skipped sessions in this range"
+    "noPlansInRange": "No planned or skipped sessions in this range",
+    "skipsByPhase": "Skips by cycle phase",
+    "skipsPerPhase": "Skipped sessions in each cycle phase",
+    "skipReasonsPerPhase": "Why, per phase"
   }
 }

@@ -1994,6 +1994,9 @@
     "done": "Zrobione",
     "notMarked": "Nieoznaczone",
     "topSkipReasons": "Najczęstsze powody",
-    "noPlansInRange": "Brak zaplanowanych ani pominiętych treningów w tym okresie"
+    "noPlansInRange": "Brak zaplanowanych ani pominiętych treningów w tym okresie",
+    "skipsByPhase": "Pominięcia a faza cyklu",
+    "skipsPerPhase": "Pominięte treningi w każdej fazie cyklu",
+    "skipReasonsPerPhase": "Powody w każdej fazie"
   }
 }
