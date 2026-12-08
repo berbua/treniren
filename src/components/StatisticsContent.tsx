@@ -15,6 +15,7 @@ import { localDayNumber, storedDayNumber } from '@/lib/date-utils';
 import { WeeklyVolumeChart } from './WeeklyVolumeChart';
 import { StatsFingerboardTests } from './StatsFingerboardTests';
 import { StatsGrades } from './StatsGrades';
+import { StatsPlanAdherence } from './StatsPlanAdherence';
 import { StatsSectors } from './StatsSectors';
 import {
   Button, Card, EmptyState, Icon, Overline, SegmentedControl, SkeletonRows, StatTile, WorkoutIconTile,
@@ -473,6 +474,12 @@ export const StatisticsContent = () => {
             {/* Grades of logged lead and bouldering climbs */}
             <StatsGrades
               workouts={workoutsInRange}
+              start={statsData.timeRange.start}
+              end={statsData.timeRange.end}
+              renderSection={(title, subtitle, body) => <Section title={title} subtitle={subtitle}>{body}</Section>}
+            />
+            {/* Planned sessions: done / skipped / not marked */}
+            <StatsPlanAdherence
               start={statsData.timeRange.start}
               end={statsData.timeRange.end}
               renderSection={(title, subtitle, body) => <Section title={title} subtitle={subtitle}>{body}</Section>}

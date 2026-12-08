@@ -232,6 +232,9 @@ model Plan {
   notes     String?
   type           WorkoutType?    // Planned session type (plan import)
   trainingVolume TrainingVolume? // Planned TR volume
+  skippedAt      DateTime? // Marked as skipped (not done on purpose); a workout logged from the plan still makes it done
+  skipReason     String?   // TIRED | PAIN | ILLNESS | NO_TIME | WEATHER | MOTIVATION | OTHER
+  skipNote       String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

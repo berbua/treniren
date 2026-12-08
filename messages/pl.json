@@ -1973,6 +1973,27 @@
     "deletedUndo": "Usunięto zaplanowany trening",
     "todaysPlan": "Plan na dziś",
     "nextPlanned": "Następny w planie",
-    "seeInCalendar": "Zobacz w kalendarzu"
+    "seeInCalendar": "Zobacz w kalendarzu",
+    "skip": "Pomiń",
+    "skipped": "Pominięty",
+    "undoSkip": "Cofnij pominięcie",
+    "skipTitle": "Pomiń zaplanowany trening",
+    "addSkippedTitle": "Dodaj pominięty trening",
+    "addSkipped": "Pominięty trening",
+    "skipReason": "Dlaczego pominięty?",
+    "skipNote": "Notatka (opcjonalnie)",
+    "skipNotePlaceholder": "np. gorączka od poniedziałku",
+    "skipSave": "Oznacz jako pominięty",
+    "skippedSaved": "Oznaczono jako pominięty",
+    "skipUndone": "Cofnięto pominięcie",
+    "typeRequired": "Wybierz rodzaj treningu",
+    "reasonRequired": "Wybierz powód",
+    "skipReasons": {"TIRED": "Zmęczenie", "PAIN": "Ból / kontuzja", "ILLNESS": "Choroba", "NO_TIME": "Brak czasu / praca", "WEATHER": "Pogoda", "MOTIVATION": "Brak motywacji", "OTHER": "Inny"},
+    "adherenceTitle": "Realizacja planu",
+    "adherenceSubtitle": "Zaplanowane treningi w tym okresie",
+    "done": "Zrobione",
+    "notMarked": "Nieoznaczone",
+    "topSkipReasons": "Najczęstsze powody",
+    "noPlansInRange": "Brak zaplanowanych ani pominiętych treningów w tym okresie"
   }
 }

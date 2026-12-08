@@ -209,13 +209,13 @@ function DashboardContent() {
     { href: '/profile', icon: 'user', label: t('nav.profile') || 'Profile' },
   ]
 
-  // Next planned session from today on that isn't logged yet (plans come sorted by date)
+  // Next planned session from today on that isn't logged or skipped yet (plans come sorted by date)
   useEffect(() => {
     fetch('/api/plans', { credentials: 'include' })
       .then(response => (response.ok ? response.json() : []))
       .then((plans: PlannedSession[]) => {
         const today = localDayNumber()
-        setNextPlan(plans.find(plan => plan.workouts.length === 0 && storedDayNumber(plan.date) >= today) ?? null)
+        setNextPlan(plans.find(plan => plan.workouts.length === 0 && !plan.skippedAt && storedDayNumber(plan.date) >= today) ?? null)
       })
       .catch(error => console.error('Error fetching plans:', error))
   }, [dataVersion])

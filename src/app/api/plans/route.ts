@@ -4,14 +4,19 @@ import { requireAuth } from '@/lib/auth-helpers'
 import { applySecurity } from '@/lib/api-security'
 import { MAX_PLAN_ROWS } from '@/lib/plan-import'
 import { z } from 'zod'
+import { SkipFields } from '@/lib/validation/plan-schemas'
 
-// Planned sessions (training plan import). A plan counts as done once a workout is logged from it (Workout.planId).
+// Planned sessions (training plan import, or a session added as already skipped).
+// A plan counts as done once a workout is logged from it (Workout.planId).
 const PlannedSessionSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   type: z.enum(['GYM', 'BOULDERING', 'CIRCUITS', 'LEAD_ROCK', 'LEAD_ARTIFICIAL', 'MENTAL_PRACTICE', 'FINGERBOARD', 'OTHER_SPORT']),
   title: z.string().max(200).trim(),
   trainingVolume: z.enum(['TR1', 'TR2', 'TR3', 'TR4', 'TR5']).nullable().optional(),
   notes: z.string().max(2000).trim().nullable().optional(),
+  // "Add skipped session": saved as skipped straight away
+  skipReason: SkipFields.skipReason.optional(),
+  skipNote: SkipFields.skipNote,
 })
 
 const CreatePlansSchema = z.object({
@@ -42,7 +47,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/plans - Import planned sessions ({ plans: [...] })
+// POST /api/plans - Import planned sessions ({ plans: [...] }), or add a skipped one
 export async function POST(request: NextRequest) {
   try {
     const securityResponse = await applySecurity(request, { rateLimit: 'normal', csrf: true })
@@ -69,6 +74,7 @@ export async function POST(request: NextRequest) {
         type: plan.type,
         trainingVolume: plan.trainingVolume ?? null,
         notes: plan.notes || null,
+        ...(plan.skipReason && { skippedAt: new Date(), skipReason: plan.skipReason, skipNote: plan.skipNote || null }),
       })),
     })
 

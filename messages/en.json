@@ -1949,6 +1949,27 @@
     "deletedUndo": "Planned session removed",
     "todaysPlan": "Today's plan",
     "nextPlanned": "Next planned",
-    "seeInCalendar": "See in calendar"
+    "seeInCalendar": "See in calendar",
+    "skip": "Skip",
+    "skipped": "Skipped",
+    "undoSkip": "Undo skip",
+    "skipTitle": "Skip planned session",
+    "addSkippedTitle": "Add skipped session",
+    "addSkipped": "Skipped session",
+    "skipReason": "Why was it skipped?",
+    "skipNote": "Note (optional)",
+    "skipNotePlaceholder": "e.g. fever since Monday",
+    "skipSave": "Mark as skipped",
+    "skippedSaved": "Marked as skipped",
+    "skipUndone": "Skip undone",
+    "typeRequired": "Choose the training type",
+    "reasonRequired": "Choose a reason",
+    "skipReasons": {"TIRED": "Tired / fatigued", "PAIN": "Pain / injury", "ILLNESS": "Illness", "NO_TIME": "No time / work", "WEATHER": "Weather", "MOTIVATION": "Low motivation", "OTHER": "Other"},
+    "adherenceTitle": "Plan adherence",
+    "adherenceSubtitle": "Planned sessions in this range",
+    "done": "Done",
+    "notMarked": "Not marked",
+    "topSkipReasons": "Most common reasons",
+    "noPlansInRange": "No planned or skipped sessions in this range"
   }
 }

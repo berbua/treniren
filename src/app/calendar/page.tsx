@@ -23,7 +23,8 @@ import { eventDayRange, isOngoingEvent } from '@/lib/deload'
 import EventForm from '@/components/EventForm'
 import QuickLogModal, { QuickLogData } from '@/components/QuickLogModal'
 import { PlanImportSheet } from '@/components/PlanImportSheet'
-import { PlannedSession } from '@/types/plan'
+import { PlannedSession, planStatus } from '@/types/plan'
+import { SkipSessionSheet } from '@/components/SkipSessionSheet'
 import {
   BottomSheet,
   Button,
@@ -270,53 +271,95 @@ interface PlanRowProps {
   missed: boolean
   t: (key: string) => string
   onLog: (plan: PlannedSession) => void
+  onSkip: (plan: PlannedSession) => void
+  onUndoSkip: (plan: PlannedSession) => void
   onDelete: (plan: PlannedSession) => void
 }
 
-/** A planned session not logged yet: dashed outline, "Log" opens the workout form prefilled from the plan. */
-function PlanRow({ plan, missed, t, onLog, onDelete }: PlanRowProps) {
+/**
+ * A planned session not logged yet: dashed outline, "Log" opens the workout form prefilled from the plan,
+ * "Skip" marks it as skipped with a reason. A skipped one is muted and struck through, with its reason.
+ */
+function PlanRow({ plan, missed, t, onLog, onSkip, onUndoSkip, onDelete }: PlanRowProps) {
   const typeLabel = plan.type ? t(`training.types.${WORKOUT_KIND_LABEL_KEYS[plan.type]}`) : t('plans.planned')
+  const status = planStatus(plan, missed)
+  const skipped = status === 'skipped'
+  const badge = skipped
+    ? { className: 'bg-uc-elevated text-uc-text', label: t('plans.skipped') }
+    : status === 'missed'
+    ? { className: 'bg-uc-warning-bg text-uc-warning', label: t('plans.missed') }
+    : { className: 'bg-uc-elevated text-uc-text-muted', label: t('plans.planned') }
+  const details = skipped
+    ? [plan.skipReason ? t(`plans.skipReasons.${plan.skipReason}`) : null, plan.skipNote]
+    : [plan.title ? typeLabel : null, plan.notes]
+  const stop = (handler: (plan: PlannedSession) => void) => (e: React.MouseEvent) => {
+    e.stopPropagation()
+    handler(plan)
+  }
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-dashed border-uc-text-muted bg-uc-surface py-1.5 pl-3 pr-1">
+    <div className={`flex items-start gap-3 rounded-xl border border-dashed border-uc-text-muted bg-uc-surface py-1.5 pl-3 pr-1 ${skipped ? 'opacity-80' : ''}`}>
       <span
         aria-hidden
-        className={`mt-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-current ${plan.type ? workoutText[plan.type] : 'text-uc-text-muted'}`}
+        className={`mt-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-current ${plan.type && !skipped ? workoutText[plan.type] : 'text-uc-text-muted'}`}
       >
         {plan.type ? <WorkoutIcon workoutType={plan.type} size={16} /> : <Icon name="calendar" size={16} />}
       </span>
       <div className="min-w-0 flex-1 py-1.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-[15px] font-extrabold text-uc-text">{plan.title || typeLabel}</span>
-          <span className={`inline-flex min-h-6 items-center rounded-lg px-2 text-xs font-bold ${missed ? 'bg-uc-warning-bg text-uc-warning' : 'bg-uc-elevated text-uc-text-muted'}`}>
-            {missed ? t('plans.missed') : t('plans.planned')}
+          <span className={`text-[15px] font-extrabold ${skipped ? 'text-uc-text-muted line-through' : 'text-uc-text'}`}>{plan.title || typeLabel}</span>
+          <span className={`inline-flex min-h-6 items-center rounded-lg px-2 text-xs font-bold ${badge.className}`}>
+            {badge.label}
             {plan.trainingVolume && ` · ${plan.trainingVolume}`}
           </span>
         </div>
-        <p className="mt-0.5 line-clamp-2 text-[13px] text-uc-text-muted">
-          {[plan.title ? typeLabel : null, plan.notes].filter(Boolean).join(' · ')}
-        </p>
+        {details.some(Boolean) && (
+          <p className="mt-0.5 line-clamp-2 text-[13px] text-uc-text-muted">{details.filter(Boolean).join(' · ')}</p>
+        )}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {skipped ? (
+            <button
+              type="button"
+              onClick={stop(onUndoSkip)}
+              className="inline-flex min-h-11 items-center gap-1 rounded-uc-input border border-uc-border px-3 text-sm font-bold text-uc-text hover:border-uc-text-muted"
+            >
+              {t('plans.undoSkip')}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={stop(onLog)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-uc-input bg-uc-primary px-3 text-sm font-bold text-uc-on-primary hover:brightness-110"
+              >
+                <Icon name="plus" size={16} />
+                {t('plans.log')}
+              </button>
+              <button
+                type="button"
+                onClick={stop(onSkip)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-uc-input border border-uc-border px-3 text-sm font-bold text-uc-text hover:border-uc-text-muted"
+              >
+                <Icon name="close" size={16} />
+                {t('plans.skip')}
+              </button>
+            </>
+          )}
+        </div>
       </div>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation()
-          onLog(plan)
-        }}
-        className="mt-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-uc-input bg-uc-primary px-3 text-sm font-bold text-uc-on-primary hover:brightness-110"
-      >
-        <Icon name="plus" size={16} />
-        {t('plans.log')}
-      </button>
-      <IconButton
-        label={t('plans.delete') || 'Remove from plan'}
-        onClick={(e) => {
-          e.stopPropagation()
-          onDelete(plan)
-        }}
-      >
+      <IconButton label={t('plans.delete') || 'Remove from plan'} onClick={stop(onDelete)}>
         <Icon name="delete" />
       </IconButton>
     </div>
+  )
+}
+
+/** Month grid: a skipped plan is a hollow dot crossed out. */
+function SkippedDot({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 7 7" className={`size-[7px] ${className}`} fill="none" stroke="currentColor" strokeWidth="1.5">
+      <circle cx="3.5" cy="3.5" r="2.75" />
+      <path d="M1.2 5.8 5.8 1.2" />
+    </svg>
   )
 }
 
@@ -364,6 +407,8 @@ function CalendarPageContent() {
   const [showQuickLog, setShowQuickLog] = useState(false)
   const [isSubmittingQuickLog, setIsSubmittingQuickLog] = useState(false)
   const [plans, setPlans] = useState<PlannedSession[]>([])
+  // Skip sheet: skipping a planned session, or adding a skipped one on a day (date as YYYY-MM-DD)
+  const [skipTarget, setSkipTarget] = useState<{ plan: PlannedSession | null; date?: string } | null>(null)
   const [loggingPlan, setLoggingPlan] = useState<PlannedSession | null>(null)
   const [showPlanImport, setShowPlanImport] = useState(false)
 
@@ -777,6 +822,32 @@ function CalendarPageContent() {
     setShowWorkoutForm(true)
   }
 
+  const handleSkipPlan = (plan: PlannedSession) => setSkipTarget({ plan })
+
+  const handleAddSkipped = () => {
+    if (!selectedDate) return
+    setShowAddChoice(false)
+    setSkipTarget({ plan: null, date: toLocalDateString(selectedDate) })
+  }
+
+  const handleUndoSkip = async (plan: PlannedSession) => {
+    try {
+      const csrfToken = await getToken()
+      const response = await fetch(`/api/plans/${plan.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken },
+        credentials: 'include',
+        body: JSON.stringify({ skipReason: null }),
+      })
+      if (!response.ok) throw await extractApiError(response)
+      const updated: PlannedSession = await response.json()
+      setPlans(current => current.map(p => (p.id === updated.id ? updated : p)))
+      showSuccess(t('plans.skipUndone'))
+    } catch (error) {
+      handleError(error, 'Failed to undo skip')
+    }
+  }
+
   const handleDeletePlan = (plan: PlannedSession) => {
     confirmation.showConfirmation(
       {
@@ -1138,7 +1209,9 @@ function CalendarPageContent() {
                                 ))}
                                 {/* Planned: hollow dot in the type colour */}
                                 {dayPlans.slice(0, Math.max(0, 3 - dayWorkouts.length)).map((plan) => (
-                                  <span key={plan.id} className={`size-[7px] rounded-full border-[1.5px] border-current ${plan.type ? workoutText[plan.type] : 'text-uc-text-muted'}`} />
+                                  plan.skippedAt
+                                    ? <SkippedDot key={plan.id} className="text-uc-text-muted" />
+                                    : <span key={plan.id} className={`size-[7px] rounded-full border-[1.5px] border-current ${plan.type ? workoutText[plan.type] : 'text-uc-text-muted'}`} />
                                 ))}
                                 {dayWorkouts.length + dayPlans.length > 3 && (
                                   <span className="text-[9px] font-extrabold leading-none text-uc-text-muted">+</span>
@@ -1204,7 +1277,7 @@ function CalendarPageContent() {
                             />
                           ))}
                           {dayPlans.map((plan) => (
-                            <PlanRow key={plan.id} plan={plan} missed={date < todayStart} t={t} onLog={handleLogPlan} onDelete={handleDeletePlan} />
+                            <PlanRow key={plan.id} plan={plan} missed={date < todayStart} t={t} onLog={handleLogPlan} onSkip={handleSkipPlan} onUndoSkip={handleUndoSkip} onDelete={handleDeletePlan} />
                           ))}
                         </div>
                       )}
@@ -1409,7 +1482,7 @@ function CalendarPageContent() {
                     />
                   ))}
                   {sheetPlans.map((plan) => (
-                    <PlanRow key={plan.id} plan={plan} missed={sheetDate < todayStart} t={t} onLog={handleLogPlan} onDelete={handleDeletePlan} />
+                    <PlanRow key={plan.id} plan={plan} missed={sheetDate < todayStart} t={t} onLog={handleLogPlan} onSkip={handleSkipPlan} onUndoSkip={handleUndoSkip} onDelete={handleDeletePlan} />
                   ))}
                 </div>
               )}
@@ -1419,11 +1492,12 @@ function CalendarPageContent() {
                 <p className="mb-3 text-sm text-uc-text-muted">
                   {t('workouts.addChoiceDescription') || 'What would you like to add?'}
                 </p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {([
                     { onClick: handleQuickLog, icon: 'quick-log' as IconName, label: t('quickLog.button') || 'Quick Log', tone: 'bg-uc-primary-container text-uc-on-primary-container border-transparent' },
                     { onClick: handleAddWorkout, icon: 'workouts' as IconName, label: t('workouts.addNew') || 'Add Workout', tone: 'bg-uc-surface text-uc-text border-uc-border hover:border-uc-primary' },
                     { onClick: handleAddEvent, icon: 'calendar' as IconName, label: t('events.addNew') || 'Add Event', tone: 'bg-uc-surface text-uc-text border-uc-border hover:border-uc-primary' },
+                    { onClick: handleAddSkipped, icon: 'close' as IconName, label: t('plans.addSkipped'), tone: 'bg-uc-surface text-uc-text border-uc-border hover:border-uc-primary' },
                   ]).map((choice) => (
                     <button
                       key={choice.icon}
@@ -1462,6 +1536,19 @@ function CalendarPageContent() {
             plannedSession={loggingPlan || undefined}
           />
         )}
+
+        {/* Skip a planned session / add a skipped one */}
+        <SkipSessionSheet
+          isOpen={!!skipTarget}
+          onClose={() => setSkipTarget(null)}
+          plan={skipTarget?.plan}
+          date={skipTarget?.date}
+          onSaved={() => {
+            setSkipTarget(null)
+            showSuccess(t('plans.skippedSaved'))
+            fetchPlans()
+          }}
+        />
 
         {/* Training plan import */}
         <PlanImportSheet
