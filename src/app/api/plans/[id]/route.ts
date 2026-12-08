@@ -3,15 +3,15 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-helpers'
 import { applySecurity } from '@/lib/api-security'
 import { z } from 'zod'
-import { SkipFields } from '@/lib/validation/plan-schemas'
+import { SkipFields, serializeSkipReasons, toPlanDto } from '@/lib/validation/plan-schemas'
 
-// { skipReason, skipNote } marks the session as skipped; { skipReason: null } undoes it
+// { skipReasons, skipNote } marks the session as skipped; { skipReasons: null } undoes it
 const UpdatePlanSchema = z.union([
   z.object(SkipFields),
-  z.object({ skipReason: z.null() }),
+  z.object({ skipReasons: z.null() }),
 ])
 
-// PATCH /api/plans/[id] - Mark a planned session as skipped (with a reason), or undo that
+// PATCH /api/plans/[id] - Mark a planned session as skipped (with reasons), or undo that
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -36,15 +36,15 @@ export async function PATCH(
     const { id } = await params
     const { count } = await prisma.plan.updateMany({
       where: { id, userId: user.id },
-      data: input.skipReason
-        ? { skippedAt: new Date(), skipReason: input.skipReason, skipNote: ('skipNote' in input && input.skipNote) || null }
+      data: input.skipReasons
+        ? { skippedAt: new Date(), skipReason: serializeSkipReasons(input.skipReasons), skipNote: ('skipNote' in input && input.skipNote) || null }
         : { skippedAt: null, skipReason: null, skipNote: null },
     })
     if (count === 0) {
       return NextResponse.json({ error: 'Plan not found' }, { status: 404 })
     }
     const plan = await prisma.plan.findFirst({ where: { id, userId: user.id }, include: { workouts: { select: { id: true } } } })
-    return NextResponse.json(plan)
+    return NextResponse.json(plan && toPlanDto(plan))
   } catch (error) {
     console.error('Error updating plan:', error)
     return NextResponse.json({ error: 'Failed to update plan' }, { status: 500 })

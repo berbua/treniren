@@ -498,7 +498,7 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
   `type-bouldering-outdoor` came with the icon set on 2026-12-08. Still needed: the two colours. Statistics' grade progress gets a **All / Wall / Board / Outdoor** filter for
   boulders.
 - **Skipped sessions** (user request 2026-12-08, no design): planned sessions get **Log | Skip** buttons; Skip opens a
-  sheet with reason chips (Tired / Pain-injury / Illness / No time-work / Weather / Low motivation / Other) and a note.
+  sheet with multi-select reason chips, at least one (Tired / Pain-injury / Illness / No time-work / Weather / Low motivation / Other) and a note.
   A skipped plan is muted and struck through with "Skipped · reason" and **Undo skip**; on the month grid it's a
   crossed-out hollow dot. The calendar day sheet's Add choices get a 4th tile **Skipped session** (type + reason + note).
   Statistics: **Plan adherence** card (done / skipped / not marked, stacked bar, most common reasons).

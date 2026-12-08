@@ -18,11 +18,11 @@ interface StatsPlanAdherenceProps {
 const TOP_REASONS = 3;
 const PHASES: CyclePhase[] = ['menstrual', 'follicular', 'ovulation', 'early-luteal', 'late-luteal'];
 
-/** Reasons sorted by how often they occur, most common first. */
+/** Reasons sorted by how often they occur, most common first (a skip with two reasons counts for both). */
 const countReasons = (plans: PlannedSession[]) => {
   const reasons = new Map<SkipReason, number>();
   plans.forEach(plan => {
-    if (plan.skipReason) reasons.set(plan.skipReason, (reasons.get(plan.skipReason) ?? 0) + 1);
+    plan.skipReasons.forEach(reason => reasons.set(reason, (reasons.get(reason) ?? 0) + 1));
   });
   return Array.from(reasons.entries()).sort((a, b) => b[1] - a[1]);
 };

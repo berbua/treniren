@@ -290,7 +290,7 @@ function PlanRow({ plan, missed, t, onLog, onSkip, onUndoSkip, onDelete }: PlanR
     ? { className: 'bg-uc-warning-bg text-uc-warning', label: t('plans.missed') }
     : { className: 'bg-uc-elevated text-uc-text-muted', label: t('plans.planned') }
   const details = skipped
-    ? [plan.skipReason ? t(`plans.skipReasons.${plan.skipReason}`) : null, plan.skipNote]
+    ? [plan.skipReasons.map(reason => t(`plans.skipReasons.${reason}`)).join(', ') || null, plan.skipNote]
     : [plan.title ? typeLabel : null, plan.notes]
   const stop = (handler: (plan: PlannedSession) => void) => (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -837,7 +837,7 @@ function CalendarPageContent() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken },
         credentials: 'include',
-        body: JSON.stringify({ skipReason: null }),
+        body: JSON.stringify({ skipReasons: null }),
       })
       if (!response.ok) throw await extractApiError(response)
       const updated: PlannedSession = await response.json()

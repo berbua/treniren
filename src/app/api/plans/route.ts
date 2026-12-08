@@ -4,7 +4,7 @@ import { requireAuth } from '@/lib/auth-helpers'
 import { applySecurity } from '@/lib/api-security'
 import { MAX_PLAN_ROWS } from '@/lib/plan-import'
 import { z } from 'zod'
-import { SkipFields } from '@/lib/validation/plan-schemas'
+import { SkipFields, serializeSkipReasons, toPlanDto } from '@/lib/validation/plan-schemas'
 
 // Planned sessions (training plan import, or a session added as already skipped).
 // A plan counts as done once a workout is logged from it (Workout.planId).
@@ -15,7 +15,7 @@ const PlannedSessionSchema = z.object({
   trainingVolume: z.enum(['TR1', 'TR2', 'TR3', 'TR4', 'TR5']).nullable().optional(),
   notes: z.string().max(2000).trim().nullable().optional(),
   // "Add skipped session": saved as skipped straight away
-  skipReason: SkipFields.skipReason.optional(),
+  skipReasons: SkipFields.skipReasons.optional(),
   skipNote: SkipFields.skipNote,
 })
 
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
       include: { workouts: { select: { id: true } } },
     })
 
-    return NextResponse.json(plans)
+    return NextResponse.json(plans.map(toPlanDto))
   } catch (error) {
     console.error('Error fetching plans:', error)
     return NextResponse.json({ error: 'Failed to fetch plans' }, { status: 500 })
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
         type: plan.type,
         trainingVolume: plan.trainingVolume ?? null,
         notes: plan.notes || null,
-        ...(plan.skipReason && { skippedAt: new Date(), skipReason: plan.skipReason, skipNote: plan.skipNote || null }),
+        ...(plan.skipReasons && { skippedAt: new Date(), skipReason: serializeSkipReasons(plan.skipReasons), skipNote: plan.skipNote || null }),
       })),
     })
 

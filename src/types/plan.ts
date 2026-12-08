@@ -9,7 +9,7 @@ export interface PlannedSession {
   trainingVolume: TrainingVolume | null
   notes: string | null
   skippedAt: string | null // Marked as skipped; workouts logged from it still make it done
-  skipReason: SkipReason | null
+  skipReasons: SkipReason[] // Why it was skipped (one or more); empty when not skipped
   skipNote: string | null
   workouts: { id: string }[] // Workouts logged from this plan; non-empty = done
 }

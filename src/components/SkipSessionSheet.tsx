@@ -26,14 +26,14 @@ interface SkipSessionSheetProps {
 
 /**
  * Mark a planned session as skipped, or add a session that was skipped without being planned in the app:
- * a reason (required) and an optional note.
+ * one or more reasons (at least one) and an optional note.
  */
 export const SkipSessionSheet = ({ isOpen, onClose, plan, date, onSaved }: SkipSessionSheetProps) => {
   const { t } = useLanguage();
   const { handleError } = useApiError();
   const { getToken } = useCsrfToken();
   const [type, setType] = useState<WorkoutType | null>(null);
-  const [reason, setReason] = useState<SkipReason | null>(null);
+  const [reasons, setReasons] = useState<SkipReason[]>([]);
   const [note, setNote] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -43,20 +43,20 @@ export const SkipSessionSheet = ({ isOpen, onClose, plan, date, onSaved }: SkipS
   useEffect(() => {
     if (!isOpen) return;
     setType(null);
-    setReason(null);
+    setReasons([]);
     setNote('');
     setShowErrors(false);
   }, [isOpen]);
 
   const save = async () => {
-    if (!reason || (isNew && (!type || !date))) {
+    if (reasons.length === 0 || (isNew && (!type || !date))) {
       setShowErrors(true);
       return;
     }
     setIsSaving(true);
     try {
       const csrfToken = await getToken();
-      const skip = { skipReason: reason, skipNote: note.trim() || null };
+      const skip = { skipReasons: reasons, skipNote: note.trim() || null };
       const response = plan
         ? await fetch(`/api/plans/${plan.id}`, {
             method: 'PATCH',
@@ -114,14 +114,22 @@ export const SkipSessionSheet = ({ isOpen, onClose, plan, date, onSaved }: SkipS
 
         <div role="group" aria-labelledby="skip-reason">
           <Label id="skip-reason">{t('plans.skipReason')} *</Label>
+          <p className="-mt-1 mb-2 text-[13px] text-uc-text-muted">{t('plans.skipReasonHint')}</p>
           <div className="flex flex-wrap gap-2">
-            {SKIP_REASONS.map(value => (
-              <ChoiceChip key={value} selected={reason === value} onClick={() => setReason(value)}>
-                {t(`plans.skipReasons.${value}`)}
-              </ChoiceChip>
-            ))}
+            {SKIP_REASONS.map(value => {
+              const selected = reasons.includes(value);
+              return (
+                <ChoiceChip
+                  key={value}
+                  selected={selected}
+                  onClick={() => setReasons(current => (selected ? current.filter(r => r !== value) : [...current, value]))}
+                >
+                  {t(`plans.skipReasons.${value}`)}
+                </ChoiceChip>
+              );
+            })}
           </div>
-          <FieldError>{showErrors && !reason ? t('plans.reasonRequired') : undefined}</FieldError>
+          <FieldError>{showErrors && reasons.length === 0 ? t('plans.reasonRequired') : undefined}</FieldError>
         </div>
 
         <div>
