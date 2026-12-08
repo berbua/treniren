@@ -1,6 +1,6 @@
 'use client'
 
-import { WorkoutType, TrainingVolume, MentalState, Tag, sportName, sportSummary } from '@/types/workout'
+import { WorkoutType, TrainingVolume, MentalState, Tag, BoulderingDetails, boardSummary, boulderSetting, sportSummary, workoutKind, workoutTitle } from '@/types/workout'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Card, Chip, Icon, IconName, Spinner, WorkoutIconTile } from '@/components/ui'
 
@@ -29,9 +29,6 @@ interface WorkoutCardProps {
   onDelete?: (id: string) => void
   isDeleting?: boolean
 }
-
-const getTrainingTypeLabel = (type: WorkoutType, t: (key: string) => string) =>
-  t(`workouts.workoutTypes.${type}`) || t(`workoutTypes.${type.toLowerCase()}`) || type
 
 // Text colours for the Strong Mind recap (full class strings so Tailwind can see them)
 const focusText: Record<string, string> = {
@@ -94,6 +91,9 @@ export default function WorkoutCard({ workout, onEdit, onDelete, isDeleting = fa
   const details = workout.details as any
   const isMental = workout.type === 'MENTAL_PRACTICE'
   const sportStats = sportSummary(workout)
+  const board = boardSummary(workout, t)
+  const isBoard = boulderSetting(workout) === 'BOARD'
+  const sessionAngle = (details as BoulderingDetails | undefined)?.boardAngle
   const exercisesCount = workout.type === 'GYM' ? workout.workoutExercises?.length ?? 0 : 0
   const isLead = workout.type === 'LEAD_ROCK' || workout.type === 'LEAD_ARTIFICIAL'
   const hasClimbList = isLead || workout.type === 'BOULDERING'
@@ -111,10 +111,10 @@ export default function WorkoutCard({ workout, onEdit, onDelete, isDeleting = fa
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-start gap-3">
-        <WorkoutIconTile workoutType={workout.type} />
+        <WorkoutIconTile workoutType={workoutKind(workout)} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="text-[17px] font-extrabold text-uc-text">{sportName(workout, t) ?? getTrainingTypeLabel(workout.type, t)}</h3>
+            <h3 className="text-[17px] font-extrabold text-uc-text">{workoutTitle(workout, t)}</h3>
             {details?.quickLog && (
               <span className="inline-flex items-center gap-1 min-h-6 px-2 rounded-uc-chip bg-uc-primary-container text-uc-on-primary-container text-xs font-bold">
                 <Icon name="quick-log" size={14} />
@@ -145,13 +145,16 @@ export default function WorkoutCard({ workout, onEdit, onDelete, isDeleting = fa
         </div>
       </div>
 
-      {(workout.trainingVolume || sportStats || exercisesCount > 0 || details?.routineVariation || details?.routeName || details?.wallAngle || details?.climbStyle || workout.sector || (isMental && (workout.mentalPracticeType || (workout.timeOfDay?.length ?? 0) > 0)) || tags.length > 0) && (
+      {(workout.trainingVolume || sportStats || board || exercisesCount > 0 || details?.routineVariation || details?.routeName || details?.wallAngle || details?.climbStyle || workout.sector || (isMental && (workout.mentalPracticeType || (workout.timeOfDay?.length ?? 0) > 0)) || tags.length > 0) && (
         <div className="flex flex-wrap gap-1.5">
           {workout.trainingVolume && (
             <Chip title={t('workouts.trainingVolume')} className="uc-num">{workout.trainingVolume}</Chip>
           )}
           {sportStats && (
             <Chip className="uc-num">{sportStats}</Chip>
+          )}
+          {board && (
+            <Chip title={t('workouts.board')} className="uc-num">{board}</Chip>
           )}
           {exercisesCount > 0 && (
             <Chip className="uc-num">{tPlural('workouts.exercisesCount', exercisesCount)}</Chip>
@@ -231,6 +234,10 @@ export default function WorkoutCard({ workout, onEdit, onDelete, isDeleting = fa
                       {[
                         section.grade && (
                           <span key="grade" className="font-bold uc-num">{section.grade}</span>
+                        ),
+                        // Board: a climb's angle only when it differs from the session's
+                        isBoard && section.angle !== undefined && section.angle !== sessionAngle && (
+                          <span key="angle" className="uc-num">{section.angle}°</span>
                         ),
                         section.style && (
                           <span key="style">

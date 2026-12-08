@@ -856,7 +856,8 @@ function WorkoutsPageContent() {
                     details: { 
                       quickLog: true,
                       ...(data.protocolId && { protocolId: data.protocolId }),
-                      ...(data.sport && { sport: data.sport })
+                      ...(data.sport && { sport: data.sport }),
+                      ...(data.type === 'BOULDERING' && { setting: data.boulderSetting ?? 'WALL' })
                     },
                   }),
                 })

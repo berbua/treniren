@@ -10,7 +10,7 @@ import { useNotifications } from '@/contexts/NotificationContext'
 import { OfflineWorkoutForm } from '@/components/OfflineWorkoutForm'
 import { MessagesPanel } from '@/components/MessagesPanel'
 import { Event } from '@/types/event'
-import { Workout, sportName, sportSummary } from '@/types/workout'
+import { Workout, boardSummary, sportSummary, workoutKind, workoutTitle } from '@/types/workout'
 import { PlannedSession } from '@/types/plan'
 import AuthGuard from '@/components/AuthGuard'
 import QuickLogModal, { QuickLogData } from '@/components/QuickLogModal'
@@ -445,13 +445,13 @@ function DashboardContent() {
                   const detailsText = exercisesCount > 0 ? tPlural('workouts.exercisesCount', exercisesCount)
                     : hangsCount > 0 ? tPlural('workouts.hangsCount', hangsCount)
                     : sportStats ? sportStats
-                    : t('dashboard.quickLog') || 'Quick log'
+                    : boardSummary(workout, t) || t('dashboard.quickLog') || 'Quick log'
 
                   return (
                     <Link key={workout.id} href="/workouts" className="block rounded-uc-card hover:brightness-110 transition">
                       <SessionRow
-                        workoutType={workout.type}
-                        title={sportName(workout, t) ?? (t(`workouts.workoutTypes.${workout.type}`) || workout.type)}
+                        workoutType={workoutKind(workout)}
+                        title={workoutTitle(workout, t)}
                         meta={<span className="uc-num">{new Date(workout.startTime).toLocaleDateString()} · {detailsText}</span>}
                         trailing={workout.trainingVolume && <TrBadge>{workout.trainingVolume}</TrBadge>}
                       />
@@ -683,7 +683,8 @@ function DashboardContent() {
                 details: { 
                   quickLog: true,
                   ...(data.protocolId && { protocolId: data.protocolId }),
-                  ...(data.sport && { sport: data.sport })
+                  ...(data.sport && { sport: data.sport }),
+                  ...(data.type === 'BOULDERING' && { setting: data.boulderSetting ?? 'WALL' })
                 },
               }),
             })

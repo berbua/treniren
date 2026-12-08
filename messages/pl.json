@@ -222,6 +222,8 @@
     "climbKind": "Rodzaj wspinania",
     "routes": "Drogi",
     "boulders": "Bouldery",
+    "boulderSetting": "Gdzie",
+    "allSettings": "Wszystkie",
     "hardestSend": "Najtrudniejsze przejście",
     "sends": "Przejścia",
     "avgRedpointTries": "Śr. liczba prób na RP",
@@ -337,7 +339,10 @@
       "leadArtificial": "Prowadzenie - Ścianka",
       "mentalPractice": "Praktyka Mentalna",
       "fingerboard": "Chwytotablica",
-      "otherSport": "Inny sport"
+      "otherSport": "Inny sport",
+      "boulderingWall": "Boulder - Ścianka",
+      "boulderingBoard": "Boulder - Board",
+      "boulderingOutdoor": "Boulder - Skała"
     },
     "volumes": {
       "TR1": "TR1 - Bardzo lekko",
@@ -383,6 +388,13 @@
     "routeNamePlaceholder": "np. Pochylec, 6c+",
     "climbName": "Nazwa wspinaczki",
     "wallAngle": "Nachylenie ściany",
+    "where": "Gdzie",
+    "settings": {"WALL": "Ścianka", "ROCK": "Skała", "BOARD": "Board", "OUTDOOR": "Skała"},
+    "board": "Board",
+    "boards": {"KILTER": "Kilter", "MOON": "Moon", "TENSION": "Tension", "OTHER": "Inny"},
+    "customBoard": "Nazwa boardu",
+    "boardAngle": "Kąt (°)",
+    "climbAngle": "Kąt (°)",
     "wallAngles": {
       "SLAB": "Płyta",
       "VERTICAL": "Pion",
@@ -484,7 +496,11 @@
       "LEAD_ARTIFICIAL": "Prowadzenie - Ścianka",
       "MENTAL_PRACTICE": "Praktyka Mentalna",
       "FINGERBOARD": "Fingerboard",
-      "OTHER_SPORT": "Inny sport"
+      "OTHER_SPORT": "Inny sport",
+      "LEAD": "Prowadzenie",
+      "BOULDERING_WALL": "Boulder - Ścianka",
+      "BOULDERING_BOARD": "Boulder - Board",
+      "BOULDERING_OUTDOOR": "Boulder - Skała"
     },
     "workoutTypeDescriptions": {
       "GYM": "Trening siłowy z ciężarami",
@@ -494,7 +510,8 @@
       "LEAD_ARTIFICIAL": "Prowadzenie na ściance",
       "MENTAL_PRACTICE": "Mindfulness i trening mentalny",
       "FINGERBOARD": "Trening siły palców",
-      "OTHER_SPORT": "Narty, bieganie, rower i inne"
+      "OTHER_SPORT": "Narty, bieganie, rower i inne",
+      "LEAD": "Prowadzenie na ściance lub w skałach"
     },
     "trainingVolumeLabel": "Intensywność Treningu",
     "trainingVolumes": {

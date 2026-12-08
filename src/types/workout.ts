@@ -46,6 +46,74 @@ export const BOULDER_STYLES: ClimbStyle[] = ['POWERFUL', 'TECHNICAL', 'COMPSTYLE
 export const wallAnglesFor = (type: WorkoutType): WallAngle[] =>
   type === 'BOULDERING' ? BOULDER_WALL_ANGLES : type === 'LEAD_ROCK' || type === 'LEAD_ARTIFICIAL' ? LEAD_WALL_ANGLES : []
 
+// Bouldering: where the session was (workout.details.setting; none = WALL, as before the setting existed).
+// On a system board also which board and its angle; a climb can have its own angle (ClimbSection.angle).
+export type BoulderSetting = 'WALL' | 'BOARD' | 'OUTDOOR'
+export const BOULDER_SETTINGS: BoulderSetting[] = ['WALL', 'BOARD', 'OUTDOOR']
+export type SystemBoard = 'KILTER' | 'MOON' | 'TENSION' | 'OTHER'
+export const SYSTEM_BOARDS: SystemBoard[] = ['KILTER', 'MOON', 'TENSION', 'OTHER']
+export const BOARD_ANGLE_MAX = 90
+export interface BoulderingDetails {
+  setting?: BoulderSetting
+  board?: SystemBoard
+  customBoard?: string // Name when board is OTHER
+  boardAngle?: number // Degrees, the session's angle
+}
+type WithDetails = { type: string; details?: unknown }
+export const boulderSetting = (workout: WithDetails): BoulderSetting | null => {
+  if (workout.type !== 'BOULDERING') return null
+  const setting = ((workout.details ?? {}) as BoulderingDetails).setting
+  return setting && BOULDER_SETTINGS.includes(setting) ? setting : 'WALL'
+}
+/** "Kilter 40°" for a board session ('' when it isn't one or nothing was entered). */
+export const boardSummary = (workout: WithDetails, t: (key: string) => string): string => {
+  if (boulderSetting(workout) !== 'BOARD') return ''
+  const details = (workout.details ?? {}) as BoulderingDetails
+  const board = details.board === 'OTHER' ? details.customBoard || '' : details.board ? t(`workouts.boards.${details.board}`) : ''
+  const angle = typeof details.boardAngle === 'number' ? `${details.boardAngle}°` : ''
+  return [board, angle].filter(Boolean).join(' ')
+}
+// What the calendar tells apart: the workout types, with bouldering split by where it was (like lead wall / rock).
+// Plain BOULDERING is left for planned sessions, which don't say where.
+export type WorkoutKind = WorkoutType | 'BOULDERING_WALL' | 'BOULDERING_BOARD' | 'BOULDERING_OUTDOOR'
+export const BOULDERING_KINDS: WorkoutKind[] = ['BOULDERING_WALL', 'BOULDERING_BOARD', 'BOULDERING_OUTDOOR']
+// Calendar legend and filter order
+export const CALENDAR_KINDS: WorkoutKind[] = [
+  ...BOULDERING_KINDS, 'LEAD_ARTIFICIAL', 'LEAD_ROCK', 'GYM', 'CIRCUITS', 'FINGERBOARD', 'MENTAL_PRACTICE', 'OTHER_SPORT',
+]
+/** Whether a planned session (type only) shows under the selected kinds: planned bouldering under any bouldering kind. */
+export const planMatchesKinds = (type: WorkoutType, kinds: WorkoutKind[]) =>
+  kinds.includes(type) || (type === 'BOULDERING' && kinds.some(kind => BOULDERING_KINDS.includes(kind)))
+export const workoutKind = (workout: WithDetails): WorkoutKind => {
+  const setting = boulderSetting(workout)
+  return setting ? (`BOULDERING_${setting}` as WorkoutKind) : (workout.type as WorkoutType)
+}
+// training.types.* label keys
+export const WORKOUT_KIND_LABEL_KEYS: Record<WorkoutKind, string> = {
+  BOULDERING: 'bouldering',
+  BOULDERING_WALL: 'boulderingWall',
+  BOULDERING_BOARD: 'boulderingBoard',
+  BOULDERING_OUTDOOR: 'boulderingOutdoor',
+  LEAD_ARTIFICIAL: 'leadArtificial',
+  LEAD_ROCK: 'leadRock',
+  GYM: 'gym',
+  CIRCUITS: 'circuits',
+  FINGERBOARD: 'fingerboard',
+  MENTAL_PRACTICE: 'mentalPractice',
+  OTHER_SPORT: 'otherSport',
+}
+/** Name shown for a workout: the sport for other sports, else its kind ("Bouldering Board", "Lead Wall").
+ *  `labels`: workouts.workoutTypes (cards, dashboard) or training.types (calendar), as each screen had before. */
+export const workoutTitle = (
+  workout: WithDetails,
+  t: (key: string) => string,
+  labels: 'workoutTypes' | 'trainingTypes' = 'workoutTypes',
+): string => {
+  const kind = workoutKind(workout)
+  const label = labels === 'trainingTypes' ? t(`training.types.${WORKOUT_KIND_LABEL_KEYS[kind]}`) : t(`workouts.workoutTypes.${kind}`)
+  return sportName(workout, t) ?? (label || workout.type)
+}
+
 export type SendStyle = 'ONSIGHT' | 'FLASH' | 'REDPOINT' | 'REPEAT' | 'NOT_SENT'
 
 export interface ClimbSection {
@@ -58,6 +126,7 @@ export interface ClimbSection {
   focusState?: FocusState
   tookFall?: boolean
   comfortZone?: ComfortZone
+  angle?: number // Board sessions: degrees, only when it differs from the session's angle
   notes?: string
 }
 

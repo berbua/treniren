@@ -487,6 +487,16 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
 - **Recurring workouts**: enable, start/end date, Daily / Weekly / Every N days, "This will create N workouts".
 - **Incomplete data dialog** (sets/hangs without values — Go back & fill / Save anyway).
 - Inline validation errors.
+- **Where: wall / rock / board / outdoor** (user request 2026-12-08, no design): the type picker has one **Lead** tile
+  (7 tiles), and a "Where" segmented control under it: Lead **Wall | Rock** (= Lead wall / Lead rock types),
+  Bouldering **Wall | Board | Outdoor**. Board adds board chips (Kilter / Moon / Tension / Other + name field) and a
+  typed **Angle (°)**; the wall-angle chips are hidden on a board. Each boulder on a board has an **Angle (°)** field
+  next to the grade, showing the session angle until changed. Quick log has the same Where control for bouldering.
+- **Board and outdoor bouldering colours and icons**: the calendar, cards and dashboard show bouldering as
+  Wall / Board / Outdoor with their own colours (placeholders `--uc-workout-bouldering-board` #F2877A / #A63A2E,
+  `--uc-workout-bouldering-outdoor` #E5C04A / #7A5F00, AA-checked with chip ink). Icons `type-board` and
+  `type-bouldering-outdoor` came with the icon set on 2026-12-08. Still needed: the two colours. Statistics' grade progress gets a **All / Wall / Board / Outdoor** filter for
+  boulders.
 
 ### Workouts list (/workouts) — no design
 - Header with Goals 🎯, Info toggle, Add.

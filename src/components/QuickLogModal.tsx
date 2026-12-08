@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { toLocalDateString } from '@/lib/date-utils'
 import { BottomSheet, Button, ChoiceChip, Icon, Input, Overline, SegmentedControl, Select, WorkoutTypeChip } from './ui'
-import { WorkoutType, TrainingVolume, TimeOfDay, MentalPracticeType, FingerboardProtocol, Sport, SPORTS, ProcessGoalProgress, ProjectGoalCompletion } from '@/types/workout'
+import { WorkoutType, TrainingVolume, TimeOfDay, MentalPracticeType, FingerboardProtocol, Sport, SPORTS, ProcessGoalProgress, ProjectGoalCompletion, BoulderSetting, BOULDER_SETTINGS } from '@/types/workout'
 import { useGoals } from '@/hooks/useGoals'
 import { Goal, isGoalAchieved } from '@/lib/strong-mind-goals'
 import { ProcessGoalsSection } from './ProcessGoalsSection'
@@ -25,6 +25,7 @@ export interface QuickLogData {
   timeOfDay?: TimeOfDay[]
   protocolId?: string
   sport?: Sport // OTHER_SPORT only
+  boulderSetting?: BoulderSetting // BOULDERING only: wall / board / outdoor
   // Goals linked to the workout, as in the full form
   mentalState?: { processGoals: ProcessGoalProgress[]; projectGoals: ProjectGoalCompletion[] }
 }
@@ -174,6 +175,9 @@ export default function QuickLogModal({
       if (type !== 'OTHER_SPORT') {
         delete newData.sport
       }
+      if (type !== 'BOULDERING') {
+        delete newData.boulderSetting
+      }
     }
     
     setFormData(newData)
@@ -276,6 +280,19 @@ export default function QuickLogModal({
         )}
 
         {/* Sport (for other sports); tap the selected one again to clear it */}
+        {/* Where (for Bouldering) */}
+        {formData.type === 'BOULDERING' && (
+          <div>
+            <Overline className="mb-2">{t('workouts.where') || 'Where'}</Overline>
+            <SegmentedControl
+              ariaLabel={t('workouts.where') || 'Where'}
+              options={BOULDER_SETTINGS.map(setting => ({ value: setting, label: t(`workouts.settings.${setting}`) }))}
+              value={formData.boulderSetting ?? 'WALL'}
+              onChange={(value) => setFormData({ ...formData, boulderSetting: value })}
+            />
+          </div>
+        )}
+
         {formData.type === 'OTHER_SPORT' && (
           <div role="group" aria-labelledby="quick-log-sport">
             <Overline id="quick-log-sport" className="mb-2">

@@ -10,6 +10,10 @@ export type WorkoutTypeKey =
   | 'MENTAL_PRACTICE'
   | 'FINGERBOARD'
   | 'OTHER_SPORT'
+  // Bouldering by where it was (see WorkoutKind in types/workout)
+  | 'BOULDERING_WALL'
+  | 'BOULDERING_BOARD'
+  | 'BOULDERING_OUTDOOR'
 
 // Full class strings so Tailwind can see them.
 export const workoutBg: Record<WorkoutTypeKey, string> = {
@@ -21,6 +25,9 @@ export const workoutBg: Record<WorkoutTypeKey, string> = {
   MENTAL_PRACTICE: 'bg-uc-workout-mental',
   FINGERBOARD: 'bg-uc-workout-fingerboard',
   OTHER_SPORT: 'bg-uc-workout-sport',
+  BOULDERING_WALL: 'bg-uc-workout-bouldering',
+  BOULDERING_BOARD: 'bg-uc-workout-bouldering-board',
+  BOULDERING_OUTDOOR: 'bg-uc-workout-bouldering-outdoor',
 }
 
 export const workoutText: Record<WorkoutTypeKey, string> = {
@@ -32,6 +39,9 @@ export const workoutText: Record<WorkoutTypeKey, string> = {
   MENTAL_PRACTICE: 'text-uc-workout-mental',
   FINGERBOARD: 'text-uc-workout-fingerboard',
   OTHER_SPORT: 'text-uc-workout-sport',
+  BOULDERING_WALL: 'text-uc-workout-bouldering',
+  BOULDERING_BOARD: 'text-uc-workout-bouldering-board',
+  BOULDERING_OUTDOOR: 'text-uc-workout-bouldering-outdoor',
 }
 
 export const workoutIcon: Record<WorkoutTypeKey, IconName> = {
@@ -43,6 +53,9 @@ export const workoutIcon: Record<WorkoutTypeKey, IconName> = {
   MENTAL_PRACTICE: 'type-mental',
   FINGERBOARD: 'type-fingerboard',
   OTHER_SPORT: 'type-sport',
+  BOULDERING_WALL: 'type-bouldering',
+  BOULDERING_BOARD: 'type-board',
+  BOULDERING_OUTDOOR: 'type-bouldering-outdoor',
 }
 
 /** The workout type's icon, or the gym icon for an unknown type. */

@@ -1,28 +1,17 @@
 'use client';
 
-import { WorkoutType } from '@/types/workout';
+import { CALENDAR_KINDS, WORKOUT_KIND_LABEL_KEYS, WorkoutKind } from '@/types/workout';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Overline, WorkoutTypeChip } from '@/components/ui';
 
 interface TrainingTypeFilterProps {
-  selectedTypes: WorkoutType[];
-  onTypesChange: (types: WorkoutType[]) => void;
+  selectedTypes: WorkoutKind[];
+  onTypesChange: (types: WorkoutKind[]) => void;
 }
-
-const workoutTypeConfig = {
-  BOULDERING: { labelKey: 'training.types.bouldering' },
-  LEAD_ARTIFICIAL: { labelKey: 'training.types.leadArtificial' },
-  LEAD_ROCK: { labelKey: 'training.types.leadRock' },
-  CIRCUITS: { labelKey: 'training.types.circuits' },
-  GYM: { labelKey: 'training.types.gym' },
-  FINGERBOARD: { labelKey: 'training.types.fingerboard' },
-  MENTAL_PRACTICE: { labelKey: 'training.types.mentalPractice' },
-  OTHER_SPORT: { labelKey: 'training.types.otherSport' },
-};
 
 export default function TrainingTypeFilter({ selectedTypes, onTypesChange }: TrainingTypeFilterProps) {
   const { t } = useLanguage();
-  const handleTypeToggle = (type: WorkoutType) => {
+  const handleTypeToggle = (type: WorkoutKind) => {
     if (selectedTypes.includes(type)) {
       onTypesChange(selectedTypes.filter(t => t !== type));
     } else {
@@ -31,8 +20,7 @@ export default function TrainingTypeFilter({ selectedTypes, onTypesChange }: Tra
   };
 
   const handleSelectAll = () => {
-    const allTypes = Object.keys(workoutTypeConfig) as WorkoutType[];
-    onTypesChange(allTypes);
+    onTypesChange([...CALENDAR_KINDS]);
   };
 
   const handleSelectNone = () => {
@@ -62,14 +50,14 @@ export default function TrainingTypeFilter({ selectedTypes, onTypesChange }: Tra
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {Object.entries(workoutTypeConfig).map(([type, config]) => (
+        {CALENDAR_KINDS.map(type => (
           <WorkoutTypeChip
             key={type}
-            workoutType={type as WorkoutType}
-            selected={selectedTypes.includes(type as WorkoutType)}
-            onClick={() => handleTypeToggle(type as WorkoutType)}
+            workoutType={type}
+            selected={selectedTypes.includes(type)}
+            onClick={() => handleTypeToggle(type)}
           >
-            {t(config.labelKey)}
+            {t(`training.types.${WORKOUT_KIND_LABEL_KEYS[type]}`)}
           </WorkoutTypeChip>
         ))}
       </div>

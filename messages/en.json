@@ -220,6 +220,8 @@
     "climbKind": "Climb type",
     "routes": "Routes",
     "boulders": "Boulders",
+    "boulderSetting": "Where",
+    "allSettings": "All",
     "hardestSend": "Hardest send",
     "sends": "Sends",
     "avgRedpointTries": "Avg tries per redpoint",
@@ -335,7 +337,10 @@
       "leadArtificial": "Lead Wall",
       "mentalPractice": "Mental Practice",
       "fingerboard": "Fingerboard",
-      "otherSport": "Other sport"
+      "otherSport": "Other sport",
+      "boulderingWall": "Bouldering Wall",
+      "boulderingBoard": "Bouldering Board",
+      "boulderingOutdoor": "Bouldering Outdoor"
     },
     "volumes": {
       "TR1": "TR1 - Very Light",
@@ -381,6 +386,13 @@
     "routeNamePlaceholder": "e.g. Pochylec, 6c+",
     "climbName": "Climb name",
     "wallAngle": "Wall angle",
+    "where": "Where",
+    "settings": {"WALL": "Wall", "ROCK": "Rock", "BOARD": "Board", "OUTDOOR": "Outdoor"},
+    "board": "Board",
+    "boards": {"KILTER": "Kilter", "MOON": "Moon", "TENSION": "Tension", "OTHER": "Other"},
+    "customBoard": "Board name",
+    "boardAngle": "Angle (°)",
+    "climbAngle": "Angle (°)",
     "wallAngles": {
       "SLAB": "Slab",
       "VERTICAL": "Vertical",
@@ -482,7 +494,11 @@
       "LEAD_ARTIFICIAL": "Lead Wall",
       "MENTAL_PRACTICE": "Mental Practice",
       "FINGERBOARD": "Fingerboard",
-      "OTHER_SPORT": "Other sport"
+      "OTHER_SPORT": "Other sport",
+      "LEAD": "Lead",
+      "BOULDERING_WALL": "Bouldering Wall",
+      "BOULDERING_BOARD": "Bouldering Board",
+      "BOULDERING_OUTDOOR": "Bouldering Outdoor"
     },
     "workoutTypeDescriptions": {
       "GYM": "Strength training with weights",
@@ -492,7 +508,8 @@
       "LEAD_ARTIFICIAL": "Indoor lead climbing",
       "MENTAL_PRACTICE": "Mindfulness & mental training",
       "FINGERBOARD": "Finger strength training",
-      "OTHER_SPORT": "Skiing, running, cycling and more"
+      "OTHER_SPORT": "Skiing, running, cycling and more",
+      "LEAD": "Lead climbing on a wall or on rock"
     },
     "trainingVolumeLabel": "Training Volume",
     "trainingVolumes": {

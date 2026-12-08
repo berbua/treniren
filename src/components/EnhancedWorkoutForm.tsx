@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { WorkoutType, TrainingVolume, WorkoutFormData, Workout, Tag, TimeOfDay, Exercise, WorkoutExerciseData, FingerboardWorkoutHang, ProcessGoalProgress, ProjectGoalCompletion, WallAngle, ClimbStyle, BOULDER_STYLES, wallAnglesFor, Sport, SPORTS, OtherSportDetails } from '@/types/workout';
+import { WorkoutType, TrainingVolume, WorkoutFormData, Workout, Tag, TimeOfDay, Exercise, WorkoutExerciseData, FingerboardWorkoutHang, ProcessGoalProgress, ProjectGoalCompletion, WallAngle, ClimbStyle, BOULDER_STYLES, wallAnglesFor, Sport, SPORTS, OtherSportDetails, BoulderSetting, BoulderingDetails, BOULDER_SETTINGS, SystemBoard, SYSTEM_BOARDS, BOARD_ANGLE_MAX, ClimbSection, boardSummary, workoutKind } from '@/types/workout';
 import { useCycle } from '@/contexts/CycleContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { dayNumberToDateString, storedDayNumber, toLocalDateString, toStoredDateString } from '@/lib/date-utils';
@@ -63,10 +63,10 @@ interface EnhancedWorkoutFormProps {
   plannedSession?: PlannedSession; // Logging a planned session: prefills the form and links the workout to the plan
 }
 
-// Workout types will be generated dynamically with translations (mockup order: lead first)
+// Workout types will be generated dynamically with translations (mockup order: lead first).
+// Lead is one tile: Wall / Rock is picked below it and decides between LEAD_ARTIFICIAL and LEAD_ROCK.
 const getWorkoutTypes = (t: (key: string) => string): { value: WorkoutType; label: string; description: string }[] => [
-  { value: 'LEAD_ARTIFICIAL', label: t('workouts.workoutTypes.LEAD_ARTIFICIAL') || 'Lead Wall', description: t('workouts.workoutTypeDescriptions.LEAD_ARTIFICIAL') || 'Indoor lead climbing' },
-  { value: 'LEAD_ROCK', label: t('workouts.workoutTypes.LEAD_ROCK') || 'Lead Rock', description: t('workouts.workoutTypeDescriptions.LEAD_ROCK') || 'Outdoor lead climbing' },
+  { value: 'LEAD_ARTIFICIAL', label: t('workouts.workoutTypes.LEAD') || 'Lead', description: t('workouts.workoutTypeDescriptions.LEAD') || 'Lead climbing on a wall or on rock' },
   { value: 'BOULDERING', label: t('workouts.workoutTypes.BOULDERING') || 'Bouldering', description: t('workouts.workoutTypeDescriptions.BOULDERING') || 'Short, powerful climbs' },
   { value: 'CIRCUITS', label: t('workouts.workoutTypes.CIRCUITS') || 'Circuits', description: t('workouts.workoutTypeDescriptions.CIRCUITS') || 'Endurance training circuits' },
   { value: 'GYM', label: t('workouts.workoutTypes.GYM') || 'Gym', description: t('workouts.workoutTypeDescriptions.GYM') || 'Strength training with weights' },
@@ -174,6 +174,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
   
   const climbDetails = (initialData?.details ?? {}) as { routeName?: string; wallAngle?: WallAngle; climbStyle?: ClimbStyle };
   const sportDetails = (initialData?.details ?? {}) as OtherSportDetails;
+  const boulderingDetails = (initialData?.details ?? {}) as BoulderingDetails;
   const numberText = (value?: number) => (value === undefined || value === null ? '' : String(value));
   const [formData, setFormData] = useState({
     type: initialData?.type || plannedSession?.type || 'GYM',
@@ -198,6 +199,11 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
     routeName: climbDetails.routeName || '',
     wallAngle: climbDetails.wallAngle || null,
     climbStyle: climbDetails.climbStyle || null,
+    // Bouldering: wall / board / outdoor, and on a board which one and its angle
+    boulderSetting: (boulderingDetails.setting || 'WALL') as BoulderSetting,
+    board: (boulderingDetails.board || null) as SystemBoard | null,
+    customBoard: boulderingDetails.customBoard || '',
+    boardAngle: numberText(boulderingDetails.boardAngle),
     // Other sports
     sport: (sportDetails.sport || null) as Sport | null,
     customSport: sportDetails.customSport || '',
@@ -287,7 +293,12 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
   // Footer line: "Lead · Wall · Wed 11 Nov · TR4 · 2 climbs"
   const footerSummary = () => {
     const parts: string[] = [];
-    if (formData.type) parts.push(t(`workouts.workoutTypes.${formData.type}`));
+    if (formData.type) {
+      const draft = { type: formData.type, details: draftBoulderingDetails() };
+      parts.push(t(`workouts.workoutTypes.${workoutKind(draft)}`));
+      const board = boardSummary(draft, t);
+      if (board) parts.push(board);
+    }
     if (formData.date) {
       parts.push(
         new Date(`${formData.date}T12:00:00`).toLocaleDateString(language === 'pl' ? 'pl-PL' : 'en-GB', {
@@ -325,6 +336,21 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
     const total = incompleteData.exercises.reduce((sum, exercise) => sum + exercise.sets, 0) + incompleteData.hangs;
     return tPlural('workouts.incompleteData.summary', total, { items });
   };
+
+  // The bouldering part of details as the form stands (empty for other types)
+  const draftBoulderingDetails = (): BoulderingDetails => {
+    if (formData.type !== 'BOULDERING') return {};
+    if (formData.boulderSetting !== 'BOARD') return { setting: formData.boulderSetting };
+    const angle = parseInt(formData.boardAngle, 10);
+    return {
+      setting: 'BOARD',
+      board: formData.board ?? undefined,
+      customBoard: formData.board === 'OTHER' && formData.customBoard.trim() ? formData.customBoard.trim() : undefined,
+      boardAngle: Number.isFinite(angle) && angle >= 0 ? Math.min(angle, BOARD_ANGLE_MAX) : undefined,
+    };
+  };
+  const sessionBoardAngle = draftBoulderingDetails().boardAngle;
+  const isLead = formData.type === 'LEAD_ROCK' || formData.type === 'LEAD_ARTIFICIAL';
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -383,7 +409,8 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
 
     // Route name (lead rock), wall angle (lead, bouldering) and style (bouldering); dropped when the type has none
     const routeName = formData.type === 'LEAD_ROCK' ? formData.routeName.trim() : ''
-    const wallAngle = formData.wallAngle && wallAnglesFor(formData.type).includes(formData.wallAngle) ? formData.wallAngle : null
+    const isBoard = formData.type === 'BOULDERING' && formData.boulderSetting === 'BOARD'
+    const wallAngle = !isBoard && formData.wallAngle && wallAnglesFor(formData.type).includes(formData.wallAngle) ? formData.wallAngle : null
     const climbStyle = formData.type === 'BOULDERING' ? formData.climbStyle : null
     if (details || routeName || wallAngle || climbStyle) {
       details = { ...(details || {}) }
@@ -412,9 +439,22 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
       }
     }
 
-    // Build mentalState with selected goals
+    // Bouldering: where, and on a board which one and its angle; dropped for other types
+    const bouldering = draftBoulderingDetails()
+    if (details || formData.type === 'BOULDERING') {
+      details = { ...(details || {}) }
+      for (const key of ['setting', 'board', 'customBoard', 'boardAngle'] as const) {
+        if (bouldering[key] !== undefined) details[key] = bouldering[key]; else delete details[key]
+      }
+    }
+
+    // Build mentalState with selected goals; climb angles only count on a board
     const mentalState = {
       ...formData.mentalState,
+      ...(formData.mentalState?.climbSections && {
+        climbSections: formData.mentalState.climbSections.map(({ angle, ...section }: ClimbSection) =>
+          isBoard && angle !== undefined ? { ...section, angle } : section),
+      }),
       processGoals: Array.from(selectedProcessGoalIds).map(goalId => ({
         goalId,
         progress: formData.mentalState?.processGoals?.find((pg: any) => pg.goalId === goalId)?.progress || 1,
@@ -638,19 +678,96 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
           <div role="group" aria-labelledby="workout-type">
             <FieldHeading id="workout-type">{t('workouts.workoutTypeLabel') || 'Workout Type'} *</FieldHeading>
             <div className="flex flex-wrap gap-2">
-              {getWorkoutTypes(t).map((type) => (
-                <WorkoutTypeChip
-                  key={type.value}
-                  workoutType={type.value}
-                  selected={formData.type === type.value}
-                  onClick={() => updateFormData('type', type.value)}
-                >
-                  {type.label}
-                </WorkoutTypeChip>
-              ))}
+              {getWorkoutTypes(t).map((type) => {
+                // The Lead tile stands for both lead types; tapping it keeps Wall / Rock as picked
+                const lead = type.value === 'LEAD_ARTIFICIAL';
+                const selected = lead ? isLead : formData.type === type.value;
+                return (
+                  <WorkoutTypeChip
+                    key={type.value}
+                    workoutType={lead && isLead ? formData.type : type.value}
+                    selected={selected}
+                    onClick={() => { if (!selected) updateFormData('type', type.value); }}
+                  >
+                    {type.label}
+                  </WorkoutTypeChip>
+                );
+              })}
             </div>
             <FieldError>{errors.type}</FieldError>
           </div>
+
+          {/* Where: lead on a wall or rock; bouldering on a wall, a system board or outdoors */}
+          {isLead && (
+            <div>
+              <FieldHeading id="workout-where">{t('workouts.where') || 'Where'}</FieldHeading>
+              <SegmentedControl
+                ariaLabel={t('workouts.where') || 'Where'}
+                options={[
+                  { value: 'LEAD_ARTIFICIAL', label: t('workouts.settings.WALL') || 'Wall' },
+                  { value: 'LEAD_ROCK', label: t('workouts.settings.ROCK') || 'Rock' },
+                ]}
+                value={formData.type}
+                onChange={(value) => updateFormData('type', value)}
+              />
+            </div>
+          )}
+          {formData.type === 'BOULDERING' && (
+            <div>
+              <FieldHeading id="workout-where">{t('workouts.where') || 'Where'}</FieldHeading>
+              <SegmentedControl
+                ariaLabel={t('workouts.where') || 'Where'}
+                options={BOULDER_SETTINGS.map(setting => ({ value: setting, label: t(`workouts.settings.${setting}`) }))}
+                value={formData.boulderSetting}
+                onChange={(value) => updateFormData('boulderSetting', value)}
+              />
+            </div>
+          )}
+          {formData.type === 'BOULDERING' && formData.boulderSetting === 'BOARD' && (
+            <>
+              <div role="group" aria-labelledby="workout-board">
+                <FieldHeading id="workout-board">{t('workouts.board') || 'Board'}</FieldHeading>
+                <div className="flex flex-wrap gap-2">
+                  {SYSTEM_BOARDS.map(board => (
+                    <ChoiceChip
+                      key={board}
+                      selected={formData.board === board}
+                      onClick={() => updateFormData('board', formData.board === board ? null : board)}
+                    >
+                      {t(`workouts.boards.${board}`)}
+                    </ChoiceChip>
+                  ))}
+                </div>
+              </div>
+              <div className={formData.board === 'OTHER' ? 'grid grid-cols-[minmax(0,1fr)_8rem] gap-3' : 'max-w-32'}>
+                {formData.board === 'OTHER' && (
+                  <div>
+                    <FieldHeading htmlFor="workout-custom-board">{t('workouts.customBoard') || 'Board name'}</FieldHeading>
+                    <Input
+                      id="workout-custom-board"
+                      type="text"
+                      value={formData.customBoard}
+                      onChange={(e) => updateFormData('customBoard', e.target.value)}
+                      maxLength={100}
+                    />
+                  </div>
+                )}
+                <div>
+                  <FieldHeading htmlFor="workout-board-angle">{t('workouts.boardAngle') || 'Angle (°)'}</FieldHeading>
+                  <Input
+                    id="workout-board-angle"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    max={BOARD_ANGLE_MAX}
+                    value={formData.boardAngle}
+                    onChange={(e) => updateFormData('boardAngle', e.target.value)}
+                    className="uc-num"
+                  />
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Tags */}
           {availableTags.length > 0 && (
@@ -935,7 +1052,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
           )}
 
           {/* Wall angle - Lead and Bouldering; style - Bouldering. Tap again to clear */}
-          {wallAnglesFor(formData.type).length > 0 && (
+          {wallAnglesFor(formData.type).length > 0 && !(formData.type === 'BOULDERING' && formData.boulderSetting === 'BOARD') && (
             <div role="group" aria-labelledby="workout-wall-angle">
               <FieldHeading id="workout-wall-angle">{t('workouts.wallAngle') || 'Wall angle'}</FieldHeading>
               <div className="flex flex-wrap gap-2">
@@ -1050,6 +1167,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
               mentalState={formData.mentalState}
               onChange={(mentalState) => updateFormData('mentalState', mentalState)}
               workoutType={formData.type}
+              boardAngle={formData.type === 'BOULDERING' && formData.boulderSetting === 'BOARD' ? sessionBoardAngle ?? null : undefined}
             />
           )}
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { MentalState, ClimbSection, SendStyle, FocusState, ComfortZone } from '@/types/workout';
+import { MentalState, ClimbSection, SendStyle, FocusState, ComfortZone, BOARD_ANGLE_MAX } from '@/types/workout';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useStrongMindSetting } from '@/hooks/useStrongMindSetting';
 import { Tooltip } from './Tooltip';
@@ -16,6 +16,8 @@ interface ClimbsSectionProps {
   mentalState: MentalState;
   onChange: (mentalState: MentalState) => void;
   workoutType: string;
+  /** Board sessions: the session's angle (null when not entered); undefined when it isn't a board session. */
+  boardAngle?: number | null;
 }
 
 // Token colour per state; full class strings so Tailwind can see them.
@@ -43,7 +45,7 @@ const strongMindPanel = 'rounded-uc-card border border-uc-primary/30 bg-uc-prima
  * (before climbing, focus, falls, comfort zone, reflections) are added on lead workouts when the Profile setting is on;
  * lead workouts ask once whether to turn it on.
  */
-export const ClimbsSection = ({ mentalState, onChange, workoutType }: ClimbsSectionProps) => {
+export const ClimbsSection = ({ mentalState, onChange, workoutType, boardAngle }: ClimbsSectionProps) => {
   const { t } = useLanguage();
   const strongMindSetting = useStrongMindSetting();
   const climbKind = climbKindFor(workoutType);
@@ -51,6 +53,18 @@ export const ClimbsSection = ({ mentalState, onChange, workoutType }: ClimbsSect
   const showStrongMind = isLead && strongMindSetting.enabled;
   const showPrompt = isLead && strongMindSetting.loaded && !strongMindSetting.enabled && !strongMindSetting.answered;
   const sections = mentalState.climbSections || [];
+  const isBoard = boardAngle !== undefined;
+  // A climb's own angle is kept only when it differs from the session's, so the rest follow the session angle
+  const ownAngle = (section: ClimbSection) =>
+    isBoard && section.angle !== undefined && section.angle !== boardAngle ? section.angle : undefined;
+  // Text being typed in a climb's angle field, so clearing it doesn't jump back to the session angle mid-edit
+  const [angleDrafts, setAngleDrafts] = useState<Record<string, string>>({});
+  const changeClimbAngle = (section: ClimbSection, text: string) => {
+    setAngleDrafts(drafts => ({ ...drafts, [section.id]: text }));
+    const angle = parseInt(text, 10);
+    const value = Number.isFinite(angle) && angle >= 0 ? Math.min(angle, BOARD_ANGLE_MAX) : undefined;
+    updateClimbSection(section.id, { angle: value === undefined || value === boardAngle ? undefined : value });
+  };
 
   // Saved climbs start collapsed; a new one opens
   const [openId, setOpenId] = useState<string | null>(null);
@@ -223,6 +237,9 @@ export const ClimbsSection = ({ mentalState, onChange, workoutType }: ClimbsSect
               <NumberBadge>{index + 1}</NumberBadge>
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
                 <span className="font-bold text-uc-text uc-num">{section.grade || name}</span>
+                {ownAngle(section) !== undefined && (
+                  <span className="text-xs font-semibold text-uc-text-muted uc-num">{ownAngle(section)}°</span>
+                )}
                 {section.style && (
                   <span className="text-xs font-semibold text-uc-text-muted">{t(`workouts.sendStyles.${section.style}`)}</span>
                 )}
@@ -288,7 +305,8 @@ export const ClimbsSection = ({ mentalState, onChange, workoutType }: ClimbsSect
             </div>
 
             {/* Grade: a graded climb keeps its own system, an ungraded one follows the header */}
-            <div className="max-w-48">
+            <div className={isBoard ? 'grid grid-cols-[minmax(0,12rem)_7rem] gap-3' : 'max-w-48'}>
+            <div>
               <Label htmlFor={`climb-grade-${section.id}`}>{t('strongMind.grade') || 'Grade'}</Label>
               <Select
                 id={`climb-grade-${section.id}`}
@@ -304,6 +322,28 @@ export const ClimbsSection = ({ mentalState, onChange, workoutType }: ClimbsSect
                   <option key={grade} value={grade}>{grade}</option>
                 ))}
               </Select>
+            </div>
+            {/* Board: the session's angle unless changed for this climb */}
+            {isBoard && (
+              <div>
+                <Label htmlFor={`climb-angle-${section.id}`}>{t('workouts.climbAngle') || 'Angle (°)'}</Label>
+                <Input
+                  id={`climb-angle-${section.id}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={BOARD_ANGLE_MAX}
+                  value={angleDrafts[section.id] ?? ownAngle(section) ?? boardAngle ?? ''}
+                  onChange={(e) => changeClimbAngle(section, e.target.value)}
+                  onBlur={() => setAngleDrafts(drafts => {
+                    const rest = { ...drafts };
+                    delete rest[section.id];
+                    return rest;
+                  })}
+                  className="uc-num"
+                />
+              </div>
+            )}
             </div>
 
             {/* Style + tries */}

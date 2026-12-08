@@ -59,6 +59,8 @@
 
   --color-uc-workout-gym: var(--uc-workout-gym);
   --color-uc-workout-bouldering: var(--uc-workout-bouldering);
+  --color-uc-workout-bouldering-board: var(--uc-workout-bouldering-board);
+  --color-uc-workout-bouldering-outdoor: var(--uc-workout-bouldering-outdoor);
   --color-uc-workout-circuits: var(--uc-workout-circuits);
   --color-uc-workout-lead-rock: var(--uc-workout-lead-rock);
   --color-uc-workout-lead-wall: var(--uc-workout-lead-wall);

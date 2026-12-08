@@ -1,6 +1,6 @@
 # Unicorn Climb icons
 
-67 line icons, 24 × 24, 1.75 stroke, round caps and joins, `stroke="currentColor"`, no fill.
+69 line icons, 24 × 24, 1.75 stroke, round caps and joins, `stroke="currentColor"`, no fill.
 They take the colour of the text around them, so they work in dark and light mode for free.
 
 - `svg/uc-*.svg` — one file per icon
@@ -62,6 +62,8 @@ Sizes: 16 (inline in chips), 20 (buttons, list rows), 24 (tab bar, headers).
 | 🔁 | `uc-type-circuits` |
 | ✋ | `uc-type-fingerboard` |
 | 🧘 | `uc-type-mental` |
+| 🪨 / 🏞️ (outdoor bouldering) | `uc-type-bouldering-outdoor` |
+| 🟩 / board (Kilter, Moon, Tension) | `uc-type-board` |
 | 📉 (falls) | `uc-falls` |
 | 📥 / 💾 | `uc-download` |
 | 📴 | `uc-offline` |

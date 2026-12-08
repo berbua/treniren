@@ -66,4 +66,6 @@
   <symbol id="uc-view-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></symbol>
   <symbol id="uc-view-list" viewBox="0 0 24 24"><path d="M8 6h12 M8 12h12 M8 18h12 M4 6h.01 M4 12h.01 M4 18h.01"/></symbol>
   <symbol id="uc-horn" viewBox="0 0 24 24"><path d="M12 2.5L16.5 21h-9z M10.2 10l3.9-1 M9.4 14l5.5-1.4 M8.6 18l7-1.8"/></symbol>
+  <symbol id="uc-type-bouldering-outdoor" viewBox="0 0 24 24"><path d="M2 20h20 M5 18c0-5 3-9 7.2-9.5 3.6-.4 6.6 1.8 7.4 5.3L20 18 M2.5 20v-2.5H9V20 M14.5 12.5h.01 M11 6l1.5-2.5 M15.5 6.2l.5-2.7"/></symbol>
+  <symbol id="uc-type-board" viewBox="0 0 24 24"><path d="M7 3h10l3 14H4z M9 7h.01 M12 7h.01 M15 7h.01 M8.5 10.5h.01 M12 10.5h.01 M15.5 10.5h.01 M8 14h.01 M12 14h.01 M16 14h.01 M5.5 17v3 M18.5 17v3 M3 20h18"/></symbol>
 </svg>

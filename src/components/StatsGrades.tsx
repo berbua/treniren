@@ -3,7 +3,7 @@
 import { ReactNode, useMemo, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { SendStyle, Workout } from '@/types/workout';
+import { BOULDER_SETTINGS, BoulderSetting, SendStyle, Workout, boulderSetting } from '@/types/workout';
 import { ClimbKind, GradeSystem, climbKindFor, gradeAtRank, gradeRank, isSend } from '@/lib/grades';
 import { SegmentedControl } from './ui';
 
@@ -17,6 +17,7 @@ interface StatsGradesProps {
 
 interface GradedClimb {
   kind: ClimbKind;
+  setting: BoulderSetting | null; // Boulders: wall / board / outdoor
   system: GradeSystem;
   rank: number;
   style?: SendStyle;
@@ -47,6 +48,7 @@ export const StatsGrades = ({ workouts, start, end, renderSection }: StatsGrades
         if (rank === null) return;
         result.push({
           kind,
+          setting: boulderSetting(workout),
           system: section.gradeSystem as GradeSystem,
           rank,
           style: section.style,
@@ -62,7 +64,14 @@ export const StatsGrades = ({ workouts, start, end, renderSection }: StatsGrades
   const [selectedKind, setSelectedKind] = useState<ClimbKind | null>(null);
   const kind = selectedKind && kinds.includes(selectedKind) ? selectedKind : kinds[0] ?? 'route';
 
-  const kindClimbs = climbs.filter(climb => climb.kind === kind);
+  // Boulders can be narrowed to wall, board or outdoor when there's more than one of them
+  const settings = kind === 'boulder'
+    ? BOULDER_SETTINGS.filter(setting => climbs.some(climb => climb.kind === 'boulder' && climb.setting === setting))
+    : [];
+  const [selectedSetting, setSelectedSetting] = useState<BoulderSetting | 'ALL'>('ALL');
+  const setting = selectedSetting !== 'ALL' && settings.includes(selectedSetting) ? selectedSetting : 'ALL';
+
+  const kindClimbs = climbs.filter(climb => climb.kind === kind && (setting === 'ALL' || climb.setting === setting));
   const sends = kindClimbs.filter(isSend);
 
   // Grades show in the system used most for this kind; others are converted
@@ -127,6 +136,17 @@ export const StatsGrades = ({ workouts, start, end, renderSection }: StatsGrades
           ]}
           value={kind}
           onChange={setSelectedKind}
+        />
+      )}
+      {settings.length > 1 && (
+        <SegmentedControl
+          ariaLabel={t('stats.boulderSetting') || 'Where'}
+          options={[
+            { value: 'ALL' as const, label: t('stats.allSettings') || 'All' },
+            ...settings.map(value => ({ value, label: t(`workouts.settings.${value}`) })),
+          ]}
+          value={setting}
+          onChange={setSelectedSetting}
         />
       )}
 

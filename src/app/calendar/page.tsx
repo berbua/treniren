@@ -13,7 +13,7 @@ import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { Tooltip } from '@/components/Tooltip'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { statisticsService } from '@/lib/statistics-service'
-import { WorkoutType, Workout, WorkoutFormData, Tag, Exercise, sportName } from '@/types/workout'
+import { Workout, WorkoutFormData, Tag, Exercise, WorkoutKind, CALENDAR_KINDS, WORKOUT_KIND_LABEL_KEYS, boardSummary, planMatchesKinds, workoutKind, workoutTitle } from '@/types/workout'
 import { EventType, Event, EventFormData, EVENT_TYPES as ALL_EVENT_TYPES, isRangeEventType } from '@/types/event'
 import TrainingTypeFilter from '@/components/TrainingTypeFilter'
 import AuthGuard from '@/components/AuthGuard'
@@ -46,18 +46,6 @@ import {
 
 type ViewMode = 'week' | 'month'
 
-const WORKOUT_TYPES: { type: WorkoutType; key: string }[] = [
-  { type: 'BOULDERING', key: 'bouldering' },
-  { type: 'LEAD_ARTIFICIAL', key: 'leadArtificial' },
-  { type: 'LEAD_ROCK', key: 'leadRock' },
-  { type: 'GYM', key: 'gym' },
-  { type: 'CIRCUITS', key: 'circuits' },
-  { type: 'FINGERBOARD', key: 'fingerboard' },
-  { type: 'MENTAL_PRACTICE', key: 'mentalPractice' },
-  { type: 'OTHER_SPORT', key: 'otherSport' },
-]
-
-const workoutMeta = (type: WorkoutType) => WORKOUT_TYPES.find(w => w.type === type)
 
 // Outlined badge in the event colour (DESIGN.md "Event markers")
 const EVENT_TYPES = (Object.keys(EVENT_TYPE_META) as EventType[]).map(type => ({ type, ...EVENT_TYPE_META[type] }))
@@ -146,8 +134,9 @@ interface WorkoutRowProps {
 
 function WorkoutRow({ workout, t, onEdit, onDuplicate }: WorkoutRowProps) {
   const details = workout.details as any
-  const meta = workoutMeta(workout.type)
+  const kind = workoutKind(workout)
   const info = [
+    boardSummary(workout, t) || null,
     workout.type === 'GYM' && details?.routineVariation
       ? `${details.routineVariation.routineName} — ${details.routineVariation.variationName}`
       : null,
@@ -160,14 +149,14 @@ function WorkoutRow({ workout, t, onEdit, onDuplicate }: WorkoutRowProps) {
     <div className="flex items-start gap-3 rounded-xl border border-uc-border bg-uc-surface py-1.5 pl-3 pr-1">
       <span
         aria-hidden
-        className={`mt-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-uc-chip-ink ${workoutBg[workout.type]}`}
+        className={`mt-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-uc-chip-ink ${workoutBg[kind]}`}
       >
-        <WorkoutIcon workoutType={workout.type} size={18} />
+        <WorkoutIcon workoutType={kind} size={18} />
       </span>
       <div className="min-w-0 flex-1 py-1.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[15px] font-extrabold text-uc-text">
-            {sportName(workout, t) ?? (meta ? t(`training.types.${meta.key}`) : workout.type)}
+            {workoutTitle(workout, t, 'trainingTypes')}
           </span>
           {hasAchievedGoal(workout) && (
             <span className="inline-flex min-h-6 items-center gap-1 rounded-lg bg-uc-success-bg px-2 text-xs font-bold text-uc-success">
@@ -286,8 +275,7 @@ interface PlanRowProps {
 
 /** A planned session not logged yet: dashed outline, "Log" opens the workout form prefilled from the plan. */
 function PlanRow({ plan, missed, t, onLog, onDelete }: PlanRowProps) {
-  const meta = plan.type ? workoutMeta(plan.type) : null
-  const typeLabel = meta ? t(`training.types.${meta.key}`) : t('plans.planned')
+  const typeLabel = plan.type ? t(`training.types.${WORKOUT_KIND_LABEL_KEYS[plan.type]}`) : t('plans.planned')
   return (
     <div className="flex items-start gap-3 rounded-xl border border-dashed border-uc-text-muted bg-uc-surface py-1.5 pl-3 pr-1">
       <span
@@ -358,7 +346,7 @@ function CalendarPageContent() {
     return new Date()
   })
   const [loading, setLoading] = useState(true)
-  const [selectedTypes, setSelectedTypes] = useState<WorkoutType[]>([])
+  const [selectedTypes, setSelectedTypes] = useState<WorkoutKind[]>([])
   const [selectedEventTypes, setSelectedEventTypes] = useState<EventType[]>([])
   const [showWorkouts, setShowWorkouts] = useState(true)
   const [showEvents, setShowEvents] = useState(true)
@@ -489,7 +477,7 @@ function CalendarPageContent() {
     
     // Apply type filter
     if (selectedTypes.length > 0) {
-      filteredWorkouts = filteredWorkouts.filter(workout => selectedTypes.includes(workout.type))
+      filteredWorkouts = filteredWorkouts.filter(workout => selectedTypes.includes(workoutKind(workout)))
     }
     
     return filteredWorkouts
@@ -502,7 +490,7 @@ function CalendarPageContent() {
     return plans.filter(plan =>
       plan.workouts.length === 0 &&
       toStoredDateString(plan.date) === dateStr &&
-      (selectedTypes.length === 0 || (plan.type && selectedTypes.includes(plan.type)))
+      (selectedTypes.length === 0 || (plan.type && planMatchesKinds(plan.type, selectedTypes)))
     )
   }
 
@@ -1146,7 +1134,7 @@ function CalendarPageContent() {
                               <span aria-hidden className="relative mb-2.5 mt-auto flex h-[7px] items-center gap-[3px]">
                                 {goalAchieved && <Icon name="achieved" size={11} className="text-uc-success" />}
                                 {dayWorkouts.slice(0, 3).map((workout) => (
-                                  <span key={workout.id} className={`size-[7px] rounded-full ${workoutBg[workout.type]}`} />
+                                  <span key={workout.id} className={`size-[7px] rounded-full ${workoutBg[workoutKind(workout)]}`} />
                                 ))}
                                 {/* Planned: hollow dot in the type colour */}
                                 {dayPlans.slice(0, Math.max(0, 3 - dayWorkouts.length)).map((plan) => (
@@ -1243,10 +1231,10 @@ function CalendarPageContent() {
               </ul>
             )}
             <ul aria-label={t('nav.workouts')} className="flex flex-wrap gap-x-4 gap-y-2">
-              {WORKOUT_TYPES.map(({ type, key }) => (
+              {CALENDAR_KINDS.map(type => (
                 <li key={type} className="flex items-center gap-2 text-sm text-uc-text-muted">
                   <span aria-hidden className={`size-2.5 rounded-full ${workoutBg[type]}`} />
-                  {t(`training.types.${key}`)}
+                  {t(`training.types.${WORKOUT_KIND_LABEL_KEYS[type]}`)}
                 </li>
               ))}
             </ul>
@@ -1530,7 +1518,8 @@ function CalendarPageContent() {
                   details: { 
                     quickLog: true,
                     ...(data.protocolId && { protocolId: data.protocolId }),
-                    ...(data.sport && { sport: data.sport })
+                    ...(data.sport && { sport: data.sport }),
+                    ...(data.type === 'BOULDERING' && { setting: data.boulderSetting ?? 'WALL' })
                   },
                 }),
               })
