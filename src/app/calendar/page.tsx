@@ -1606,7 +1606,8 @@ function CalendarPageContent() {
                     quickLog: true,
                     ...(data.protocolId && { protocolId: data.protocolId }),
                     ...(data.sport && { sport: data.sport }),
-                    ...(data.type === 'BOULDERING' && { setting: data.boulderSetting ?? 'WALL' })
+                    ...(data.type === 'BOULDERING' && { setting: data.boulderSetting ?? 'WALL' }),
+                    ...(data.type === 'FINGERBOARD' && data.hangDevice === 'ABRAHANG' && { hangDevice: 'ABRAHANG' }),
                   },
                 }),
               })

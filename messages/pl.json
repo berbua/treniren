@@ -291,7 +291,9 @@
       "quarter": "kwartał",
       "year": "rok"
     },
-    "mentalFallsStatsInfo": "Statystyki praktyk mentalnych oraz śledzenie lotów znajdują się w sekcji Silny mental.",
+    "mentalSeparateInfo": "Nie wlicza się do statystyk treningów. Więcej statystyk praktyki mentalnej oraz śledzenie lotów znajdziesz w sekcji Silny mental.",
+    "abrahangSeparateInfo": "Nie wlicza się do statystyk treningów. Pozostałe sesje na chwytotablicy tak.",
+    "longestStreak": "Najdłuższa seria",
     "goToStrongMind": "Przejdź do Silny mental →",
     "injuryPhaseDescription": "Każda faza pokazuje liczbę kontuzji w określonym zakresie dni cyklu",
     "mostInjuriesPhaseTitle": "Najwięcej kontuzji w fazie",
@@ -391,6 +393,8 @@
     "where": "Gdzie",
     "settings": {"WALL": "Ścianka", "ROCK": "Skała", "BOARD": "Board", "OUTDOOR": "Skała"},
     "board": "Board",
+    "hangDevice": "Sprzęt",
+    "hangDevices": {"FINGERBOARD": "Chwytotablica", "ABRAHANG": "Abrahang"},
     "boards": {"KILTER": "Kilter", "MOON": "Moon", "TENSION": "Tension", "OTHER": "Inny"},
     "customBoard": "Nazwa boardu",
     "boardAngle": "Kąt (°)",
@@ -1501,6 +1505,15 @@
       "other": "tygodnia"
     },
     "streakRule": "{{min}}+ treningi w tygodniu · deload i choroba ją wstrzymują",
+    "mentalStreak": "Seria praktyki mentalnej",
+    "abrahangStreak": "Seria Abrahang",
+    "daysUnit": {
+      "one": "dzień",
+      "few": "dni",
+      "many": "dni",
+      "other": "dnia"
+    },
+    "dailyStreakRule": "Dni z rzędu · deload i choroba ją wstrzymują",
     "streakWeeksInRow": {
       "one": "{{count}} tydzień z {{min}}+ treningami. Tak trzymaj!",
       "few": "{{count}} tygodnie z rzędu z {{min}}+ treningami. Tak trzymaj!",

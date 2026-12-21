@@ -1,8 +1,8 @@
 // Statistics service for workout analysis and insights
 import { dayNumberToLocalDate, localDayNumber, storedDayNumber, toLocalDateString, toStoredDateString } from './date-utils';
-import { Workout, WorkoutType, TrainingVolume, Tag } from '@/types/workout';
+import { Workout, WorkoutType, TrainingVolume, Tag, isAbrahang, isMentalPractice, isTrainingWorkout } from '@/types/workout';
 import { Event } from '@/types/event';
-import { weeklyStreaks } from './streak';
+import { dailyStreaks, weeklyStreaks } from './streak';
 import { restDayNumbers, sickDayNumbers } from './deload';
 import { CycleSettings, eventCyclePosition, getPhaseForCycleDay } from '@/lib/cycle-utils';
 
@@ -36,10 +36,22 @@ export interface TrainingVolumeStats {
   percentage: number;
 }
 
+/** A daily habit (mental practice, Abrahang): sessions in the range, and day streaks from all of them */
+export interface HabitStats {
+  totalSessions: number;
+  frequency: number; // sessions per week
+  currentStreak: number; // days in a row (lib/streak dailyStreaks)
+  longestStreak: number;
+  everLogged: boolean; // any session at all, not only in the range
+}
+
 export interface MentalSessionStats {
   totalSessions: number;
+  currentStreak: number; // days in a row, from all mental practice sessions
+  longestStreak: number;
   lastSession?: Date;
   daysSinceLastSession: number;
+  frequency: number; // sessions per week
   averageFocusLevel: number;
   practiceTypes: {
     meditation: number;
@@ -90,11 +102,14 @@ export interface OverallStats {
 
 export interface StatisticsData {
   timeRange: TimeRange;
+  /** Training only (climbing, gym, ...): mental practice is left out and counted in mentalSessions */
   overall: OverallStats;
   workoutTypes: WorkoutTypeStats[];
   tags: TagStats[];
   trainingVolumes: TrainingVolumeStats[];
   mentalSessions: MentalSessionStats;
+  /** Fingerboard sessions on an Abrahang; not counted as training (like mental practice) */
+  abrahang: HabitStats;
   falls: FallsStats;
   injuryCycle: InjuryCycleStats;
   /** Same shape as injuryCycle, counting illnesses ("injuries" fields = illnesses) */
@@ -368,13 +383,17 @@ class StatisticsService {
   /**
    * Calculate mental session statistics
    */
-  calculateMentalSessionStats(workouts: Workout[]): MentalSessionStats {
-    const mentalWorkouts = workouts.filter(w => w.type === 'MENTAL_PRACTICE');
+  calculateMentalSessionStats(workouts: Workout[], timeRange?: TimeRange, deloadDays: Set<number> = new Set(), allWorkouts: Workout[] = workouts): MentalSessionStats {
+    const mentalWorkouts = workouts.filter(isMentalPractice);
+    const { current: currentStreak, longest: longestStreak } = dailyStreaks(allWorkouts.filter(isMentalPractice), undefined, deloadDays);
     
     if (mentalWorkouts.length === 0) {
       return {
         totalSessions: 0,
+        currentStreak,
+        longestStreak,
         daysSinceLastSession: Infinity,
+        frequency: 0,
         averageFocusLevel: 0,
         practiceTypes: { meditation: 0, reflecting: 0, other: 0 },
       };
@@ -406,10 +425,31 @@ class StatisticsService {
 
     return {
       totalSessions: mentalWorkouts.length,
+      currentStreak,
+      longestStreak,
       lastSession,
       daysSinceLastSession,
+      frequency: timeRange
+        ? Math.round((mentalWorkouts.filter(w => !this.onDeload(w, deloadDays)).length / this.weeksInRange(timeRange, deloadDays)) * 10) / 10
+        : 0,
       averageFocusLevel: Math.round(averageFocusLevel * 10) / 10,
       practiceTypes,
+    };
+  }
+
+  /**
+   * Abrahang sessions: count and frequency in the range, day streaks from all of them
+   */
+  calculateAbrahangStats(workouts: Workout[], timeRange: TimeRange, deloadDays: Set<number> = new Set(), allWorkouts: Workout[] = workouts): HabitStats {
+    const sessions = workouts.filter(isAbrahang);
+    const allSessions = allWorkouts.filter(isAbrahang);
+    const { current, longest } = dailyStreaks(allSessions, undefined, deloadDays);
+    return {
+      totalSessions: sessions.length,
+      frequency: Math.round((sessions.filter(w => !this.onDeload(w, deloadDays)).length / this.weeksInRange(timeRange, deloadDays)) * 10) / 10,
+      currentStreak: current,
+      longestStreak: longest,
+      everLogged: allSessions.length > 0,
     };
   }
 
@@ -585,14 +625,19 @@ class StatisticsService {
     const filteredWorkouts = this.filterWorkoutsByTimeRange(workouts, timeRange);
     // All deloads and illnesses (not only those starting in the range): they pause the streak and are left out of per-week averages
     const deloadDays = restDayNumbers(Array.isArray(events) ? events : []);
+    // Mental practice and Abrahang (daily habits) would inflate the training numbers (totals, per week, streak, type
+    // shares, volume): they get their own stats
+    const training = filteredWorkouts.filter(isTrainingWorkout);
+    const allTraining = workouts.filter(isTrainingWorkout);
 
     return {
       timeRange,
-      overall: this.calculateOverallStats(filteredWorkouts, timeRange, workouts, deloadDays),
-      workoutTypes: this.calculateWorkoutTypeStats(filteredWorkouts, timeRange, deloadDays),
-      tags: this.calculateTagStats(filteredWorkouts, tags, timeRange, deloadDays),
-      trainingVolumes: this.calculateTrainingVolumeStats(filteredWorkouts),
-      mentalSessions: this.calculateMentalSessionStats(filteredWorkouts),
+      overall: this.calculateOverallStats(training, timeRange, allTraining, deloadDays),
+      workoutTypes: this.calculateWorkoutTypeStats(training, timeRange, deloadDays),
+      tags: this.calculateTagStats(training, tags, timeRange, deloadDays),
+      trainingVolumes: this.calculateTrainingVolumeStats(training),
+      mentalSessions: this.calculateMentalSessionStats(filteredWorkouts, timeRange, deloadDays, workouts),
+      abrahang: this.calculateAbrahangStats(filteredWorkouts, timeRange, deloadDays, workouts),
       falls: this.calculateFallsStats(filteredWorkouts),
       // Cycle-phase patterns use the whole history (like the cycle page and calendar), not just the selected range
       injuryCycle: this.calculateInjuryCycleStats(Array.isArray(events) ? events : [], cycleSettings),

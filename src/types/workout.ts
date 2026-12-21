@@ -65,6 +65,15 @@ export const boulderSetting = (workout: WithDetails): BoulderSetting | null => {
   const setting = ((workout.details ?? {}) as BoulderingDetails).setting
   return setting && BOULDER_SETTINGS.includes(setting) ? setting : 'WALL'
 }
+// Fingerboard: which device (workout.details.hangDevice; none = FINGERBOARD). Abrahang sessions get their own daily streak.
+export type HangDevice = 'FINGERBOARD' | 'ABRAHANG'
+export const HANG_DEVICES: HangDevice[] = ['FINGERBOARD', 'ABRAHANG']
+export const hangDevice = (workout: WithDetails): HangDevice | null => {
+  if (workout.type !== 'FINGERBOARD') return null
+  return ((workout.details ?? {}) as { hangDevice?: HangDevice }).hangDevice === 'ABRAHANG' ? 'ABRAHANG' : 'FINGERBOARD'
+}
+export const isAbrahang = (workout: WithDetails) => hangDevice(workout) === 'ABRAHANG'
+export const isMentalPractice = (workout: { type: string }) => workout.type === 'MENTAL_PRACTICE'
 /** "Kilter 40°" for a board session ('' when it isn't one or nothing was entered). */
 export const boardSummary = (workout: WithDetails, t: (key: string) => string): string => {
   if (boulderSetting(workout) !== 'BOARD') return ''
@@ -73,6 +82,9 @@ export const boardSummary = (workout: WithDetails, t: (key: string) => string): 
   const angle = typeof details.boardAngle === 'number' ? `${details.boardAngle}°` : ''
   return [board, angle].filter(Boolean).join(' ')
 }
+/** Training sessions (climbing, gym, fingerboard, ...). Mental practice and Abrahang are daily habits: statistics and
+ *  the dashboard show them separately (own counts and daily streaks), so they don't inflate the training numbers. */
+export const isTrainingWorkout = (workout: WithDetails) => !isMentalPractice(workout) && !isAbrahang(workout)
 // What the calendar tells apart: the workout types, with bouldering split by where it was (like lead wall / rock).
 // Plain BOULDERING is left for planned sessions, which don't say where.
 export type WorkoutKind = WorkoutType | 'BOULDERING_WALL' | 'BOULDERING_BOARD' | 'BOULDERING_OUTDOOR'
@@ -111,6 +123,7 @@ export const workoutTitle = (
 ): string => {
   const kind = workoutKind(workout)
   const label = labels === 'trainingTypes' ? t(`training.types.${WORKOUT_KIND_LABEL_KEYS[kind]}`) : t(`workouts.workoutTypes.${kind}`)
+  if (isAbrahang(workout)) return t('workouts.hangDevices.ABRAHANG') || 'Abrahang'
   return sportName(workout, t) ?? (label || workout.type)
 }
 

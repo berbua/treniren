@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { WorkoutType, TrainingVolume, WorkoutFormData, Workout, Tag, TimeOfDay, Exercise, WorkoutExerciseData, FingerboardWorkoutHang, ProcessGoalProgress, ProjectGoalCompletion, WallAngle, ClimbStyle, BOULDER_STYLES, wallAnglesFor, Sport, SPORTS, OtherSportDetails, BoulderSetting, BoulderingDetails, BOULDER_SETTINGS, SystemBoard, SYSTEM_BOARDS, BOARD_ANGLE_MAX, ClimbSection, boardSummary, workoutKind } from '@/types/workout';
+import { WorkoutType, TrainingVolume, WorkoutFormData, Workout, Tag, TimeOfDay, Exercise, WorkoutExerciseData, FingerboardWorkoutHang, ProcessGoalProgress, ProjectGoalCompletion, WallAngle, ClimbStyle, BOULDER_STYLES, wallAnglesFor, Sport, SPORTS, OtherSportDetails, BoulderSetting, BoulderingDetails, HangDevice, HANG_DEVICES, hangDevice, BOULDER_SETTINGS, SystemBoard, SYSTEM_BOARDS, BOARD_ANGLE_MAX, ClimbSection, boardSummary, workoutKind } from '@/types/workout';
 import { useCycle } from '@/contexts/CycleContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { dayNumberToDateString, storedDayNumber, toLocalDateString, toStoredDateString } from '@/lib/date-utils';
@@ -204,6 +204,8 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
     board: (boulderingDetails.board || null) as SystemBoard | null,
     customBoard: boulderingDetails.customBoard || '',
     boardAngle: numberText(boulderingDetails.boardAngle),
+    // Fingerboard: a fingerboard or an Abrahang
+    hangDevice: (initialData ? hangDevice(initialData) : null) ?? ('FINGERBOARD' as HangDevice),
     // Other sports
     sport: (sportDetails.sport || null) as Sport | null,
     customSport: sportDetails.customSport || '',
@@ -446,6 +448,12 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
       for (const key of ['setting', 'board', 'customBoard', 'boardAngle'] as const) {
         if (bouldering[key] !== undefined) details[key] = bouldering[key]; else delete details[key]
       }
+    }
+
+    // Fingerboard: only Abrahang is stored (no value = a fingerboard); dropped for other types
+    if (details || formData.type === 'FINGERBOARD') {
+      details = { ...(details || {}) }
+      if (formData.type === 'FINGERBOARD' && formData.hangDevice === 'ABRAHANG') details.hangDevice = 'ABRAHANG'; else delete details.hangDevice
     }
 
     // Build mentalState with selected goals; climb angles only count on a board
@@ -720,6 +728,18 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
                 options={BOULDER_SETTINGS.map(setting => ({ value: setting, label: t(`workouts.settings.${setting}`) }))}
                 value={formData.boulderSetting}
                 onChange={(value) => updateFormData('boulderSetting', value)}
+              />
+            </div>
+          )}
+          {/* Device: a fingerboard or an Abrahang (Abrahang has its own daily streak) */}
+          {formData.type === 'FINGERBOARD' && (
+            <div>
+              <FieldHeading id="workout-hang-device">{t('workouts.hangDevice') || 'Device'}</FieldHeading>
+              <SegmentedControl
+                ariaLabel={t('workouts.hangDevice') || 'Device'}
+                options={HANG_DEVICES.map(device => ({ value: device, label: t(`workouts.hangDevices.${device}`) }))}
+                value={formData.hangDevice}
+                onChange={(value) => updateFormData('hangDevice', value)}
               />
             </div>
           )}

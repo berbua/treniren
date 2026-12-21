@@ -1,4 +1,5 @@
-// Streak = weeks in a row (Mon–Sun) with at least STREAK_MIN_SESSIONS workouts (decision 7)
+// Streak = weeks in a row (Mon–Sun) with at least STREAK_MIN_SESSIONS workouts (decision 7).
+// Mental practice and Abrahang have daily streaks instead (dailyStreaks).
 
 import { localDayNumber, storedDayNumber } from './date-utils'
 
@@ -39,6 +40,36 @@ export function weeklyStreaks(
     // Consecutive, or only deload weeks in between
     let bridged = i > 0
     for (let w = (weeks[i - 1] ?? week) + 1; bridged && w < week; w++) bridged = deloadWeeks.has(w)
+    run = bridged ? run + 1 : 1
+    longest = Math.max(longest, run)
+  })
+
+  return { current, longest }
+}
+
+/**
+ * Days in a row with at least one workout. `current` counts back from today; today without a session yet doesn't
+ * break it (the day is still going). Rest days (`restDays`: deload and illness day numbers) pause the streak like
+ * deload weeks do for the weekly one: they don't break it and don't add to it, unless there was a session anyway.
+ */
+export function dailyStreaks(
+  workouts: { startTime: string | Date }[],
+  today = localDayNumber(),
+  restDays: Set<number> = new Set()
+): { current: number; longest: number } {
+  const days = new Set(workouts.map((w) => storedDayNumber(w.startTime)))
+  const keepsStreak = (day: number) => days.has(day) || restDays.has(day)
+
+  let current = days.has(today) ? 1 : 0
+  for (let day = today - 1; keepsStreak(day); day--) if (days.has(day)) current++
+
+  let longest = 0
+  let run = 0
+  const sorted = Array.from(days).sort((a, b) => a - b)
+  sorted.forEach((day, i) => {
+    // Next day, or only rest days in between
+    let bridged = i > 0
+    for (let d = (sorted[i - 1] ?? day) + 1; bridged && d < day; d++) bridged = restDays.has(d)
     run = bridged ? run + 1 : 1
     longest = Math.max(longest, run)
   })

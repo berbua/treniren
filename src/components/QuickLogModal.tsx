@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { toLocalDateString } from '@/lib/date-utils'
 import { BottomSheet, Button, ChoiceChip, Icon, Input, Overline, SegmentedControl, Select, WorkoutTypeChip } from './ui'
-import { WorkoutType, TrainingVolume, TimeOfDay, MentalPracticeType, FingerboardProtocol, Sport, SPORTS, ProcessGoalProgress, ProjectGoalCompletion, BoulderSetting, BOULDER_SETTINGS } from '@/types/workout'
+import { WorkoutType, TrainingVolume, TimeOfDay, MentalPracticeType, FingerboardProtocol, Sport, SPORTS, ProcessGoalProgress, ProjectGoalCompletion, BoulderSetting, BOULDER_SETTINGS, HangDevice, HANG_DEVICES } from '@/types/workout'
 import { useGoals } from '@/hooks/useGoals'
 import { Goal, isGoalAchieved } from '@/lib/strong-mind-goals'
 import { ProcessGoalsSection } from './ProcessGoalsSection'
@@ -26,6 +26,7 @@ export interface QuickLogData {
   protocolId?: string
   sport?: Sport // OTHER_SPORT only
   boulderSetting?: BoulderSetting // BOULDERING only: wall / board / outdoor
+  hangDevice?: HangDevice // FINGERBOARD only: fingerboard / Abrahang
   // Goals linked to the workout, as in the full form
   mentalState?: { processGoals: ProcessGoalProgress[]; projectGoals: ProjectGoalCompletion[] }
 }
@@ -178,6 +179,9 @@ export default function QuickLogModal({
       if (type !== 'BOULDERING') {
         delete newData.boulderSetting
       }
+      if (type !== 'FINGERBOARD') {
+        delete newData.hangDevice
+      }
     }
     
     setFormData(newData)
@@ -251,6 +255,19 @@ export default function QuickLogModal({
             ))}
           </div>
         </div>
+
+        {/* Device (for Fingerboard): a fingerboard or an Abrahang */}
+        {formData.type === 'FINGERBOARD' && (
+          <div>
+            <Overline className="mb-2">{t('workouts.hangDevice') || 'Device'}</Overline>
+            <SegmentedControl
+              ariaLabel={t('workouts.hangDevice') || 'Device'}
+              options={HANG_DEVICES.map(device => ({ value: device, label: t(`workouts.hangDevices.${device}`) }))}
+              value={formData.hangDevice ?? 'FINGERBOARD'}
+              onChange={(value) => setFormData({ ...formData, hangDevice: value })}
+            />
+          </div>
+        )}
 
         {/* Protocol (for Fingerboard) */}
         {formData.type === 'FINGERBOARD' && (

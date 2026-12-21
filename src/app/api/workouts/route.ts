@@ -33,6 +33,12 @@ export async function GET(request: NextRequest) {
     const totalCount = await prisma.workout.count({
       where: { userId: user.id },
     })
+    // Training sessions only (no mental practice or Abrahang, see isTrainingWorkout), for the dashboard's total
+    const [mentalCount, abrahangCount] = await Promise.all([
+      prisma.workout.count({ where: { userId: user.id, type: 'MENTAL_PRACTICE' } }),
+      prisma.workout.count({ where: { userId: user.id, type: 'FINGERBOARD', details: { path: ['hangDevice'], equals: 'ABRAHANG' } } }),
+    ])
+    const trainingCount = totalCount - mentalCount - abrahangCount
     
     const workouts = await prisma.workout.findMany({
       where: { userId: user.id },
@@ -68,6 +74,7 @@ export async function GET(request: NextRequest) {
         page,
         limit,
         total: totalCount,
+        trainingTotal: trainingCount,
         totalPages: Math.ceil(totalCount / limit),
         hasMore: skip + workouts.length < totalCount,
       },

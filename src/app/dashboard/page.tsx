@@ -10,7 +10,7 @@ import { useNotifications } from '@/contexts/NotificationContext'
 import { OfflineWorkoutForm } from '@/components/OfflineWorkoutForm'
 import { MessagesPanel } from '@/components/MessagesPanel'
 import { Event } from '@/types/event'
-import { Workout, boardSummary, sportSummary, workoutKind, workoutTitle } from '@/types/workout'
+import { Workout, boardSummary, isAbrahang, isMentalPractice, isTrainingWorkout, sportSummary, workoutKind, workoutTitle } from '@/types/workout'
 import { PlannedSession } from '@/types/plan'
 import AuthGuard from '@/components/AuthGuard'
 import QuickLogModal, { QuickLogData } from '@/components/QuickLogModal'
@@ -20,7 +20,7 @@ import { deleteOfflineWorkout } from '@/lib/offline-storage'
 import { useConfirmation } from '@/hooks/useConfirmation'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import { localDayNumber, storedDayNumber, toLocalDateString, toStoredDateString } from '@/lib/date-utils'
-import { STREAK_MIN_SESSIONS, weeklyStreaks } from '@/lib/streak'
+import { STREAK_MIN_SESSIONS, dailyStreaks, weeklyStreaks } from '@/lib/streak'
 import { currentDeload, restDayNumbers } from '@/lib/deload'
 import { useCycle } from '@/contexts/CycleContext'
 import { CyclePhase, getPhaseRanges } from '@/lib/cycle-utils'
@@ -60,6 +60,8 @@ function DashboardContent() {
   })
   const [userProfile, setUserProfile] = useState<any>(null)
   const [streak, setStreak] = useState(0)
+  // Daily streaks; null = never logged, so the tile stays hidden
+  const [habitStreaks, setHabitStreaks] = useState<{ mental: number | null; abrahang: number | null }>({ mental: null, abrahang: null })
   const [deload, setDeload] = useState<ReturnType<typeof currentDeload<Event>>>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [nextPlan, setNextPlan] = useState<PlannedSession | null>(null)
@@ -142,14 +144,16 @@ function DashboardContent() {
           const daysAgo = (w: Workout) => today - storedDayNumber(w.startTime)
           const monthKey = (w: Workout) => toStoredDateString(w.startTime).slice(0, 7)
 
-          const thisWeekWorkouts = workouts.filter(w => daysAgo(w) >= 0 && daysAgo(w) <= 6).length
-          const lastWeekWorkouts = workouts.filter(w => daysAgo(w) >= 7 && daysAgo(w) <= 13).length
-          const thisMonthWorkouts = workouts.filter(w => monthKey(w) === thisMonthKey).length
-          const lastMonthWorkouts = workouts.filter(w => monthKey(w) === lastMonthKey).length
+          // Training only: mental practice and Abrahang don't count towards the totals, goals or streak (like on the statistics page)
+          const training = workouts.filter(isTrainingWorkout)
+          const thisWeekWorkouts = training.filter(w => daysAgo(w) >= 0 && daysAgo(w) <= 6).length
+          const lastWeekWorkouts = training.filter(w => daysAgo(w) >= 7 && daysAgo(w) <= 13).length
+          const thisMonthWorkouts = training.filter(w => monthKey(w) === thisMonthKey).length
+          const lastMonthWorkouts = training.filter(w => monthKey(w) === lastMonthKey).length
 
           setStats({
             // Only the newest 100 workouts are loaded; the total comes from the API
-            totalWorkouts: workoutsData.pagination?.total ?? workouts.length,
+            totalWorkouts: workoutsData.pagination?.trainingTotal ?? training.length,
             thisWeekWorkouts,
             thisMonthWorkouts,
             lastWeekWorkouts,
@@ -157,10 +161,15 @@ function DashboardContent() {
             totalEvents
           })
           
-          // Calculate streak
-          // Weeks in a row with 3+ sessions (from the newest 100 workouts loaded here)
-          // Deload weeks pause the streak instead of breaking it
-          setStreak(weeklyStreaks(workouts, undefined, undefined, restDayNumbers(allEvents)).current)
+          // Streaks from the dates of all workouts (the newest 100 loaded above could cut long daily streaks short);
+          // the loaded ones stand in if that request fails. Deloads and illness pause the streaks instead of breaking them.
+          // Training: weeks in a row with 3+ sessions. Mental practice and Abrahang: days in a row.
+          const daysResponse = await fetch('/api/workouts/days', { credentials: 'include' })
+          const allDays: Pick<Workout, 'startTime' | 'type' | 'details'>[] = daysResponse.ok ? (await daysResponse.json()).workouts : workouts
+          const restDays = restDayNumbers(allEvents)
+          setStreak(weeklyStreaks(allDays.filter(isTrainingWorkout), undefined, undefined, restDays).current)
+          const habitStreak = (sessions: typeof allDays) => sessions.length > 0 ? dailyStreaks(sessions, undefined, restDays).current : null
+          setHabitStreaks({ mental: habitStreak(allDays.filter(isMentalPractice)), abrahang: habitStreak(allDays.filter(isAbrahang)) })
         }
       } catch (error) {
         console.error('Error fetching dashboard data:', error)
@@ -429,6 +438,30 @@ function DashboardContent() {
           </div>
         )}
 
+        {/* Daily streaks for mental practice and Abrahang, only once there's been a session */}
+        {!isLoading && (habitStreaks.mental !== null || habitStreaks.abrahang !== null) && (
+          <div className="grid grid-cols-2 gap-3">
+            {habitStreaks.mental !== null && (
+              <StatTile
+                icon={<Icon name="type-mental" size={16} />}
+                label={t('dashboard.mentalStreak') || 'Mental practice streak'}
+                value={habitStreaks.mental}
+                unit={tPlural('dashboard.daysUnit', habitStreaks.mental)}
+                footer={t('dashboard.dailyStreakRule') || 'Days in a row · deloads and illness pause it'}
+              />
+            )}
+            {habitStreaks.abrahang !== null && (
+              <StatTile
+                icon={<Icon name="type-fingerboard" size={16} />}
+                label={t('dashboard.abrahangStreak') || 'Abrahang streak'}
+                value={habitStreaks.abrahang}
+                unit={tPlural('dashboard.daysUnit', habitStreaks.abrahang)}
+                footer={t('dashboard.dailyStreakRule') || 'Days in a row · deloads and illness pause it'}
+              />
+            )}
+          </div>
+        )}
+
         {/* Recent workouts + events */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
           <section>
@@ -684,7 +717,8 @@ function DashboardContent() {
                   quickLog: true,
                   ...(data.protocolId && { protocolId: data.protocolId }),
                   ...(data.sport && { sport: data.sport }),
-                  ...(data.type === 'BOULDERING' && { setting: data.boulderSetting ?? 'WALL' })
+                  ...(data.type === 'BOULDERING' && { setting: data.boulderSetting ?? 'WALL' }),
+                  ...(data.type === 'FINGERBOARD' && data.hangDevice === 'ABRAHANG' && { hangDevice: 'ABRAHANG' }),
                 },
               }),
             })

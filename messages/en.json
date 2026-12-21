@@ -289,7 +289,9 @@
       "quarter": "quarter",
       "year": "year"
     },
-    "mentalFallsStatsInfo": "Mental practice statistics and falls tracking are available in the Strong Mind section.",
+    "mentalSeparateInfo": "Not counted in the training stats. More mental practice statistics and falls tracking are in the Strong Mind section.",
+    "abrahangSeparateInfo": "Not counted in the training stats. Other fingerboard sessions are.",
+    "longestStreak": "Longest streak",
     "goToStrongMind": "Go to Strong Mind →",
     "injuryPhaseDescription": "Each phase shows the number of injuries in the specified cycle day range",
     "mostInjuriesPhaseTitle": "Most injuries in a phase",
@@ -389,6 +391,8 @@
     "where": "Where",
     "settings": {"WALL": "Wall", "ROCK": "Rock", "BOARD": "Board", "OUTDOOR": "Outdoor"},
     "board": "Board",
+    "hangDevice": "Device",
+    "hangDevices": {"FINGERBOARD": "Fingerboard", "ABRAHANG": "Abrahang"},
     "boards": {"KILTER": "Kilter", "MOON": "Moon", "TENSION": "Tension", "OTHER": "Other"},
     "customBoard": "Board name",
     "boardAngle": "Angle (°)",
@@ -1487,6 +1491,13 @@
       "other": "weeks"
     },
     "streakRule": "{{min}}+ sessions a week · deloads and illness pause it",
+    "mentalStreak": "Mental practice streak",
+    "abrahangStreak": "Abrahang streak",
+    "daysUnit": {
+      "one": "day",
+      "other": "days"
+    },
+    "dailyStreakRule": "Days in a row · deloads and illness pause it",
     "streakWeeksInRow": {
       "one": "{{count}} week with {{min}}+ sessions. Keep it going!",
       "other": "{{count}} weeks in a row with {{min}}+ sessions. Keep it going!"

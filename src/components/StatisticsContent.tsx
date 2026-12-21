@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, ReactNode } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { statisticsService, StatisticsData, TimeFrame } from '@/lib/statistics-service';
-import { Workout, Tag, WorkoutType } from '@/types/workout';
+import { Workout, Tag, WorkoutType, isTrainingWorkout } from '@/types/workout';
 import { Event } from '@/types/event';
 import { useCycle } from '@/contexts/CycleContext';
 import { CyclePhase, CycleSettings, eventCyclePosition, getPhaseDisplayName, getPhaseDayRange } from '@/lib/cycle-utils';
@@ -60,6 +60,32 @@ const Bar = ({ percent, className }: { percent: number; className: string }) => 
     <div className={`h-full rounded-uc-pill ${className}`} style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
   </div>
 );
+
+// A daily habit's row: icon, name, count · frequency, and its streak in days (current, with the longest under it)
+const HabitSummary = ({ workoutType, title, meta, streak, longest }: {
+  workoutType: WorkoutType; title: string; meta: string; streak: number; longest: number;
+}) => {
+  const { t, tPlural } = useLanguage();
+  return (
+    <div className="flex items-center gap-3">
+      <WorkoutIconTile workoutType={workoutType} />
+      <div className="min-w-0 flex-1">
+        <p className="font-extrabold text-uc-text">{title}</p>
+        <p className="text-[13px] font-semibold text-uc-text-muted uc-num">{meta}</p>
+        <p className="text-[13px] font-semibold text-uc-text-muted uc-num">
+          {t('stats.longestStreak') || 'Longest streak'}: {longest} {tPlural('dashboard.daysUnit', longest)}
+        </p>
+      </div>
+      <div className="text-right">
+        <p className="flex items-center justify-end gap-1 text-xl font-extrabold text-uc-text uc-num">
+          <Icon name="streak" size={16} className="text-uc-accent-text" />
+          {streak}
+        </p>
+        <p className="text-[12px] font-semibold text-uc-text-muted">{tPlural('dashboard.daysUnit', streak)}</p>
+      </div>
+    </div>
+  );
+};
 
 export const StatisticsContent = () => {
   const { t, tPlural, language } = useLanguage();
@@ -335,7 +361,7 @@ export const StatisticsContent = () => {
           <SkeletonRows />
           <p className="sr-only">{t('common.loadingStatistics') || 'Loading statistics...'}</p>
         </Card>
-      ) : statsData.overall.totalWorkouts === 0 ? (
+      ) : statsData.overall.totalWorkouts === 0 && statsData.mentalSessions.totalSessions === 0 ? (
         <Card>
           <EmptyState
             icon={<Icon name="stats" size={28} />}
@@ -442,16 +468,38 @@ export const StatisticsContent = () => {
                 </Section>
               )}
 
-              {/* Mental & Falls Statistics Info */}
-              <Card className="flex items-center gap-3">
-                <Icon name="strong-mind" size={24} className="text-uc-primary" />
-                <p className="text-sm text-uc-text-muted">
-                  {t('stats.mentalFallsStatsInfo') || 'Mental practice statistics and falls tracking are available in the Strong Mind section.'}{' '}
+              {/* Mental practice, shown on its own: it isn't counted in the training stats above */}
+              <Card>
+                <HabitSummary
+                  workoutType="MENTAL_PRACTICE"
+                  title={getTrainingTypeLabel('MENTAL_PRACTICE')}
+                  meta={`${t('stats.count')}: ${statsData.mentalSessions.totalSessions} · ${formatFrequency(statsData.mentalSessions.frequency)}`}
+                  streak={statsData.mentalSessions.currentStreak}
+                  longest={statsData.mentalSessions.longestStreak}
+                />
+                <p className="mt-3 text-sm text-uc-text-muted">
+                  {t('stats.mentalSeparateInfo') || 'Not counted in the training stats. More mental practice statistics and falls tracking are in the Strong Mind section.'}{' '}
                   <Link href="/strong-mind" className="font-bold text-uc-primary hover:underline">
                     {t('stats.goToStrongMind') || 'Go to Strong Mind →'}
                   </Link>
                 </p>
               </Card>
+
+              {/* Abrahang: fingerboard sessions on an Abrahang, with their own daily streak; not counted as training */}
+              {statsData.abrahang.everLogged && (
+                <Card>
+                  <HabitSummary
+                    workoutType="FINGERBOARD"
+                    title={t('workouts.hangDevices.ABRAHANG') || 'Abrahang'}
+                    meta={`${t('stats.count')}: ${statsData.abrahang.totalSessions} · ${formatFrequency(statsData.abrahang.frequency)}`}
+                    streak={statsData.abrahang.currentStreak}
+                    longest={statsData.abrahang.longestStreak}
+                  />
+                  <p className="mt-3 text-sm text-uc-text-muted">
+                    {t('stats.abrahangSeparateInfo') || 'Not counted in the training stats. Other fingerboard sessions are.'}
+                  </p>
+                </Card>
+              )}
             </div>
           </div>
 
@@ -462,7 +510,7 @@ export const StatisticsContent = () => {
               subtitle={t('stats.weeklyVolumeSubtitle') || 'TR points per week: TR1 = 1 … TR5 = 5'}
             >
               <WeeklyVolumeChart
-                workouts={workoutsInRange}
+                workouts={workoutsInRange.filter(isTrainingWorkout)}
                 start={statsData.timeRange.start}
                 end={statsData.timeRange.end}
                 deloadDays={deloadDays}

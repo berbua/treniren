@@ -458,12 +458,17 @@ Log workout — lead climbing, Calendar (dark + light), Cycle, Statistics.
     under the alert bar: "Couldn't be saved · <date>", the server's error, and a "Discard" text button that asks
     for confirmation (danger dialog) before deleting it from the device.
 - **Offline workout form**.
+- **Daily streaks** (user request 2026-12-21, no design): under the stat tiles a 2-column row of **Mental practice
+  streak** and **Abrahang streak** tiles ("N days", "Days in a row · deloads and illness pause it"), each shown once
+  there's been such a session. The training streak, totals and this week / this month no longer count mental practice
+  or Abrahang.
 
 ### Quick log (modal/sheet)
 - Date, 7 type chips, Fingerboard → protocol select + TR, Gym → TR, Mental → practice type + time-of-day multi-chips,
   "Mark as done".
 - **Goals (optional)** (added 2026-12-02, no design): active goals as checkbox rows ("Part of: …" under subgoals);
   ticked goals get the full form's progress block (1–3 + trophy for process goals, trophy for projects).
+- **Device** (user request 2026-12-21, no design): Fingerboard gets a **Fingerboard | Abrahang** segmented control.
 
 ### Log workout — all the other variants and sections
 Order in the app: Date → Type (7) → Tags → Cycle information (collapsible) → Goals (collapsible) → Training volume
@@ -504,6 +509,8 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
   Statistics: **Plan adherence** card (done / skipped / not marked, stacked bar, most common reasons).
   With cycle tracking also a **Skips by cycle phase** card (all history): 5 phase tiles with skip counts (most ringed)
   and "Why, per phase" lines ("Late luteal: Tired 3 · Illness 1"), same tile style as Injuries by phase.
+- **Device: Fingerboard | Abrahang** (user request 2026-12-21, no design): segmented control under the type picker for
+  Fingerboard. Abrahang sessions are titled "Abrahang" on cards and in the calendar (same fingerboard colour and icon).
 
 ### Workouts list (/workouts) — no design
 - Header with Goals 🎯, Info toggle, Add.
@@ -531,6 +538,11 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
 - **Workout types** cards (%, count, frequency; Gym shows top routine variations).
 - **Tags** breakdown (colour, %, count, frequency).
 - **Training volume** TR1–TR5 counts and %.
+- **Mental practice and Abrahang cards** (user request 2026-12-21, no design): mental practice is left out of all the
+  training numbers above and gets its own card (count · frequency, longest streak, current daily streak with the flame
+  on the right, note + link to Strong Mind). An **Abrahang** card in the same style (with a "not counted in the
+  training stats" note) shows once there's been an Abrahang session; Abrahang is left out of the training numbers and
+  the weekly volume too, other fingerboard sessions still count.
 - **Injuries by cycle phase**: totals (injuries, days since last, max per phase, phases affected), 5 phase tiles,
   "most injuries" callout with **"Notify me 1 day before this phase"** button.
 - **Gratitude & improvements** feed with All / Gratitude / Improvements filter.

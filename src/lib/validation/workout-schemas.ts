@@ -68,6 +68,7 @@ export const WorkoutDetailsSchema = z
       .optional(),
     quickLog: z.boolean().optional(),
     protocolId: z.string().optional(),
+    hangDevice: z.enum(['FINGERBOARD', 'ABRAHANG']).optional(),
   })
   .passthrough()
   .nullable()
