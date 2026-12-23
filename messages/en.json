@@ -607,6 +607,7 @@
       "importDummyDataConfirm": "This will import dummy data directly into your database. Continue?"
     },
     "placeholders": {
+      "seconds": "Sec",
       "searchExercises": "Search exercises...",
       "reps": "Reps",
       "sets": "Sets",
@@ -723,6 +724,10 @@
       "other": "{{count}} exercises"
     },
     "setErrors": {
+      "enterTime": {
+        "one": "Enter the time for set {{sets}}",
+        "other": "Enter the time for sets {{sets}}"
+      },
       "enterReps": {
         "one": "Enter reps for set {{sets}}",
         "other": "Enter reps for sets {{sets}}"
@@ -776,6 +781,8 @@
     "deletedUndo": "Workout deleted"
   },
   "exercises": {
+    "timed": "Timed",
+    "perSideNote": "Reps and time per side",
     "title": "Exercise Library",
     "subtitle": "Manage your exercise library and track your progress",
     "addExercise": "Add Exercise",
@@ -811,6 +818,10 @@
     "lastSetShort": "Last set {{value}}",
     "viewProgress": "View progress",
     "form": {
+      "timed": "Timed",
+      "timedDescription": "Log seconds instead of reps (wall sit, Spanish squat, plank)",
+      "perSide": "Per side",
+      "perSideDescription": "Reps and time are per side (Bulgarian split squat, single-arm row)",
       "newTitle": "New exercise",
       "editTitle": "Edit exercise",
       "name": "Name",
@@ -820,6 +831,7 @@
       "nameRequired": "Exercise name is required"
     },
     "detail": {
+      "maxTime": "Longest hold",
       "back": "Back to Exercise Library",
       "notFound": "Exercise not found",
       "timesUsed": "Times used",
@@ -906,6 +918,47 @@
     "testYourselfSubtitle": "Measure strength and track it over time"
   },
   "routines": {
+    "import": {
+      "button": "Import CSV",
+      "title": "Import routines",
+      "step1": "Write the routine in a spreadsheet, or ask Claude for it with these instructions, so it comes in the format the app reads:",
+      "step2": "Paste the CSV",
+      "failed": "Failed to import routines",
+      "newExercise": "new",
+      "importCount": {
+        "one": "Import {{count}} routine",
+        "other": "Import {{count}} routines"
+      },
+      "summary": {
+        "one": "{{count}} exercise · routines: {{routines}}",
+        "other": "{{count}} exercises · routines: {{routines}}"
+      },
+      "done": {
+        "one": "{{count}} routine imported",
+        "other": "{{count}} routines imported"
+      },
+      "doneCreated": {
+        "one": "{{count}} new exercise",
+        "other": "{{count}} new exercises"
+      },
+      "doneUpdated": {
+        "one": "{{count}} exercise updated",
+        "other": "{{count}} exercises updated"
+      },
+      "errors": {
+        "empty": "Nothing to import",
+        "header": "The first line must name the columns: routine,exercise,sets,reps,seconds,per_side,rir,notes",
+        "routine": "the routine name is missing",
+        "exercise": "the exercise name is missing",
+        "sets": "sets must be a number from 1 to 50",
+        "reps": "reps must be a number or a range like 8-10",
+        "seconds": "seconds must be a whole number",
+        "repsAndSeconds": "give either reps or seconds, not both",
+        "rir": "RIR must be from 0 to 10",
+        "duplicate": "this exercise is already in the routine",
+        "tooMany": "At most 200 exercises at once; the rest are left out"
+      }
+    },
     "title": "My Routines",
     "subtitle": "Create reusable exercise routines for quick workout setup",
     "createRoutine": "Create Routine",
@@ -930,6 +983,13 @@
     "variationsLabel": "Variations:",
     "more": "more",
     "form": {
+      "perSide": "per side",
+      "perSideShort": "/ side",
+      "fieldSets": "Sets",
+      "fieldReps": "Reps",
+      "fieldRepsMax": "Max",
+      "fieldSeconds": "Sec",
+      "exerciseNote": "Note",
       "createTitle": "Create Routine",
       "editTitle": "Edit Routine",
       "name": "Routine Name",

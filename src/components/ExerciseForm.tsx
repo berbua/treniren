@@ -7,9 +7,17 @@ import { BottomSheet, Button, ChoiceChip, FieldError, Input, Overline, Segmented
 
 interface ExerciseFormProps {
   exercise?: Exercise | null
-  onSubmit: (data: { name: string; category?: string; defaultUnit: string }) => void
+  onSubmit: (data: ExerciseFormValues) => void
   onCancel: () => void
   isSubmitting?: boolean
+}
+
+export interface ExerciseFormValues {
+  name: string
+  category?: string
+  defaultUnit: string
+  isTimed?: boolean
+  perSide?: boolean
 }
 
 const commonCategories = [
@@ -36,6 +44,8 @@ export default function ExerciseForm({ exercise, onSubmit, onCancel, isSubmittin
     name: exercise?.name || '',
     category: exercise?.category || '',
     defaultUnit: exercise?.defaultUnit || 'kg',
+    isTimed: exercise?.isTimed ?? false,
+    perSide: exercise?.perSide ?? false,
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -45,6 +55,8 @@ export default function ExerciseForm({ exercise, onSubmit, onCancel, isSubmittin
         name: exercise.name,
         category: exercise.category || '',
         defaultUnit: exercise.defaultUnit,
+        isTimed: exercise.isTimed ?? false,
+        perSide: exercise.perSide ?? false,
       })
     }
   }, [exercise])
@@ -71,6 +83,8 @@ export default function ExerciseForm({ exercise, onSubmit, onCancel, isSubmittin
       name: formData.name.trim(),
       category: formData.category || undefined,
       defaultUnit: formData.defaultUnit,
+      isTimed: formData.isTimed,
+      perSide: formData.perSide,
     })
   }
 
@@ -146,6 +160,27 @@ export default function ExerciseForm({ exercise, onSubmit, onCancel, isSubmittin
             value={formData.defaultUnit}
             onChange={(defaultUnit) => setFormData(prev => ({ ...prev, defaultUnit }))}
           />
+        </div>
+
+        {/* Timed (seconds instead of reps) and per side: how sets are logged and shown in routines */}
+        <div className="space-y-2">
+          {([
+            ['isTimed', t('exercises.form.timed') || 'Timed', t('exercises.form.timedDescription') || 'Log seconds instead of reps (wall sit, Spanish squat, plank)'],
+            ['perSide', t('exercises.form.perSide') || 'Per side', t('exercises.form.perSideDescription') || 'Reps and time are per side (Bulgarian split squat, single-arm row)'],
+          ] as const).map(([field, label, description]) => (
+            <label key={field} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-uc-input border border-uc-border bg-uc-surface px-4 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold text-uc-text">{label}</span>
+                <span className="mt-0.5 block text-[13px] text-uc-text-muted">{description}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={formData[field]}
+                onChange={(e) => setFormData(prev => ({ ...prev, [field]: e.target.checked }))}
+                className="size-6 shrink-0 cursor-pointer accent-[var(--uc-primary)]"
+              />
+            </label>
+          ))}
         </div>
       </form>
     </BottomSheet>

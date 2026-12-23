@@ -6,6 +6,7 @@
 // Columns are matched by header name (any order); date and type are required, the rest optional.
 
 import type { TrainingVolume, WorkoutType } from '@/types/workout'
+import { readCsv } from './csv'
 
 export interface PlannedSessionInput {
   date: string // YYYY-MM-DD
@@ -74,43 +75,6 @@ ${PLAN_CSV_HEADER}
 - notes: the session details; put the field in double quotes if it contains a comma
 - one row per session, no other text inside the code block`
 
-/** Splits CSV text into rows of fields; handles quoted fields with commas, quotes ("") and line breaks. */
-const parseCsv = (text: string, delimiter: string): string[][] => {
-  const rows: string[][] = []
-  let fields: string[] = []
-  let field = ''
-  let inQuotes = false
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (inQuotes) {
-      if (char === '"' && text[i + 1] === '"') {
-        field += '"'
-        i++
-      } else if (char === '"') {
-        inQuotes = false
-      } else {
-        field += char
-      }
-    } else if (char === '"') {
-      inQuotes = true
-    } else if (char === delimiter) {
-      fields.push(field)
-      field = ''
-    } else if (char === '\n' || char === '\r') {
-      if (char === '\r' && text[i + 1] === '\n') i++
-      fields.push(field)
-      rows.push(fields)
-      fields = []
-      field = ''
-    } else {
-      field += char
-    }
-  }
-  fields.push(field)
-  rows.push(fields)
-  return rows.filter(row => row.some(f => f.trim() !== ''))
-}
-
 const normalizeType = (value: string): WorkoutType | null => {
   const key = value.trim().toUpperCase().replace(/[\s-]+/g, '_')
   if ((WORKOUT_TYPES as string[]).includes(key)) return key as WorkoutType
@@ -131,13 +95,9 @@ const isValidDate = (value: string) => {
 
 /** Parses pasted or uploaded plan CSV. Code fences (```csv … ```) around it are ignored. */
 export const parsePlanCsv = (input: string): { sessions: PlannedSessionInput[]; errors: PlanRowError[] } => {
-  const text = input.replace(/^﻿/, '').replace(/^\s*```[a-z]*\s*$/gim, '').trim()
   const errors: PlanRowError[] = []
-  if (!text) return { sessions: [], errors: [{ row: 0, reason: 'empty' }] }
-
-  // Comma, or semicolon when the header uses it (spreadsheets with a comma decimal separator)
-  const firstLine = text.split('\n', 1)[0]
-  const rows = parseCsv(text, firstLine.includes(';') && !firstLine.includes(',') ? ';' : ',')
+  const rows = readCsv(input)
+  if (rows.length === 0) return { sessions: [], errors: [{ row: 0, reason: 'empty' }] }
   const header = rows[0].map(field => field.trim().toLowerCase())
   const column = (name: string) => header.indexOf(name)
   const dateCol = column('date')

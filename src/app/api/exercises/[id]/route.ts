@@ -119,7 +119,7 @@ export async function PUT(
       )
     }
 
-    const { name, category, defaultUnit } = validationResult.data
+    const { name, category, defaultUnit, isTimed, perSide } = validationResult.data
 
     const exercise = await prisma.exercise.update({
       where: { id },
@@ -127,6 +127,8 @@ export async function PUT(
         ...(name && { name }),
         ...(category !== undefined && { category: category || null }),
         ...(defaultUnit && { defaultUnit }),
+        ...(isTimed !== undefined && { isTimed }),
+        ...(perSide !== undefined && { perSide }),
       },
     })
 

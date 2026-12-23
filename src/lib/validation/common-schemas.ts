@@ -4,7 +4,10 @@ import { z } from 'zod'
 export const CreateExerciseSchema = z.object({
   name: z.string().min(1, 'Exercise name is required').max(200).trim(),
   category: z.string().max(100).trim().nullable().optional(),
-  defaultUnit: z.enum(['kg', 'lbs', 'reps', 'seconds', 'minutes']).optional(),
+  // 'time' and 'distance' are offered by the exercise form and quick add
+  defaultUnit: z.enum(['kg', 'lbs', 'reps', 'time', 'distance', 'seconds', 'minutes']).optional(),
+  isTimed: z.boolean().optional(),
+  perSide: z.boolean().optional(),
 })
 
 export const UpdateExerciseSchema = CreateExerciseSchema.partial()
@@ -22,6 +25,11 @@ export const RoutineExerciseSchema = z.object({
   exerciseId: z.string().min(1),
   order: z.number().int().min(0).optional(),
   notes: z.string().max(1000).trim().nullable().optional(),
+  sets: z.number().int().positive().max(50).nullable().optional(),
+  repsMin: z.number().int().positive().max(1000).nullable().optional(),
+  repsMax: z.number().int().positive().max(1000).nullable().optional(),
+  seconds: z.number().int().positive().max(36000).nullable().optional(),
+  rir: z.number().int().min(0).max(10).nullable().optional(),
 })
 
 export const RoutineVariationSchema = z.object({

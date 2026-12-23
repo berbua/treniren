@@ -482,6 +482,9 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
 - **Gym — Exercises & sets**: Load routine (routine → variation picker), Add exercise (search, create new),
   exercise card with "Last: weight×reps" and "View progress", set rows (reps, weight kg, RIR 0–5), add/remove set,
   empty state.
+  - **Timed and per-side exercises** (user request 2026-12-23, no design): a timed exercise's set rows have a **Sec**
+    column instead of Reps ("Last: 45 s"); a line under the name says "Timed · Reps and time per side". Load routine
+    gives each exercise its own sets × reps / seconds / RIR from the routine (else the variation's, else 3 × 8).
 - **Fingerboard — Hangs**: Load protocol, Add hang; hang card with reorder ↑↓ and delete; fields hand (one/both),
   grip (open/crimp/sloper), crimp size 6–30 mm, description, load kg (negative = unload), reps, time s, notes.
 - **Mental practice**: practice type (Meditation / Reflecting / Other), focus level 1–5, time of day multi-select.
@@ -581,14 +584,22 @@ Order in the app: Date → Type (7) → Tags → Cycle information (collapsible)
 - Library: search, category filter, **grid / list toggle**, **Quick add** panel (~30 common exercises in groups),
   empty states, card (name, category badge, unit, times used, last used, last set, View progress, edit, delete).
 - Exercise form: name, category chips (13 presets + custom), unit (kg, lbs, reps, time, distance).
+  **Timed** and **Per side** checkbox rows with a one-line description (user request 2026-12-23, no design).
 - **Exercise detail**: stats (times used, last used, last set, status), **personal records** (max weight,
   est. 1RM, max volume, max reps), **progression chart** with timeframe, metric (max weight / 1RM / volume / avg reps)
   and chart type (line / area / bar), summary row, recent workouts list, empty state.
+  Timed exercises (2026-12-23): records **Longest hold** + Max weight, metrics Longest hold / Max weight, sets as "45 s".
 
 ### Routines — no design
 - List cards (description, exercise and variation counts, exercise preview "+N more", variation chips, edit, delete).
 - Routine form: name, description, exercises (add via multi-select picker with search / select all, reorder, remove),
   **variations** (name, description, min–max reps, default sets).
+  - **Per-exercise prescription** (user request 2026-12-23, no design): under each exercise small number fields
+    Sets × Reps – Max (or Sec for timed exercises) and RIR, plus a note field; "· per side" after the name.
+    List cards show the first exercises as "Name · 3 × 8–10 / side · RIR 2".
+  - **Import CSV** (2026-12-23, no design): ghost button next to Create (also in the empty state) opens a sheet like
+    the plan import: copy instructions for Claude / show format, paste or choose a .csv, preview grouped by routine
+    (exercise, prescription, badges "new" / "→ timed" / "→ per side"), row errors, Import N routines.
 - "Start from routine" sheet (in component sheet) — matches the in-workout **Load routine** picker; add the
   variation choice step.
 

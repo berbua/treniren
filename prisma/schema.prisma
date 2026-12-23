@@ -337,6 +337,8 @@ model Exercise {
   name        String
   category    String?
   defaultUnit String   @default("kg")
+  isTimed     Boolean  @default(false) // Sets are held for seconds instead of reps (wall sit, Spanish squat)
+  perSide     Boolean  @default(false) // Reps / seconds are per side (Bulgarian split squat)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -368,6 +370,7 @@ model Set {
   workoutExerciseId String
   setNumber         Int
   reps              Int?
+  timeSeconds       Int? // Timed exercises: seconds held, instead of reps
   weight            Float? // in kg
   rir               Int? // Reps in Reserve
   success           Boolean?
@@ -456,6 +459,12 @@ model RoutineExercise {
   exerciseId String
   order      Int
   notes      String?
+  // This exercise's own prescription; empty = the variation's defaults
+  sets       Int?
+  repsMin    Int?
+  repsMax    Int?
+  seconds    Int? // For timed exercises, instead of reps
+  rir        Int?
 
   // Relations
   routine Routine @relation(fields: [routineId], references: [id], onDelete: Cascade)

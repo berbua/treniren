@@ -208,6 +208,7 @@ export async function GET(request: NextRequest) {
               workoutExerciseId: set.workoutExerciseId,
               setNumber: set.setNumber,
               reps: set.reps,
+              timeSeconds: set.timeSeconds,
               weight: set.weight,
               rir: set.rir,
               success: set.success,
@@ -274,7 +275,12 @@ export async function GET(request: NextRequest) {
             exerciseName: re.exercise.name,
             exerciseCategory: re.exercise.category,
             order: re.order,
-            notes: re.notes
+            notes: re.notes,
+            sets: re.sets,
+            repsMin: re.repsMin,
+            repsMax: re.repsMax,
+            seconds: re.seconds,
+            rir: re.rir
           })),
           variations: routine.variations.map(v => ({
             id: v.id,

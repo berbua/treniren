@@ -6,7 +6,7 @@ This document describes the format of exported data from Treniren. The export fo
 
 ## Version Information
 
-- **Current Schema Version**: 1.2
+- **Current Schema Version**: 1.3
 - **Minimum Supported Import Version**: 1.0
 - **Export Format**: JSON
 
@@ -22,7 +22,7 @@ The exported JSON file contains the following top-level structure:
     "userEmail": "string",
     "userName": "string | null",
     "version": "string (legacy, same as schemaVersion)",
-    "schemaVersion": "string (current: '1.2')"
+    "schemaVersion": "string (current: '1.3')"
   },
   "user": { ... },
   "profile": { ... },
@@ -118,6 +118,7 @@ The `metadata` object contains information about the export:
           "workoutExerciseId": "string",
           "setNumber": "number",
           "reps": "number | null",
+          "timeSeconds": "number | null (timed exercises, instead of reps)",
           "weight": "number | null",
           "rir": "number | null",
           "success": "boolean | null",
@@ -200,6 +201,8 @@ The `metadata` object contains information about the export:
   "name": "string",
   "category": "string | null",
   "defaultUnit": "string",
+  "isTimed": "boolean (sets are logged in seconds instead of reps)",
+  "perSide": "boolean (reps / seconds are per side)",
   "createdAt": "ISO 8601 date string",
   "updatedAt": "ISO 8601 date string"
 }
@@ -222,7 +225,12 @@ The `metadata` object contains information about the export:
       "exerciseName": "string",
       "exerciseCategory": "string | null",
       "order": "number",
-      "notes": "string | null"
+      "notes": "string | null",
+      "sets": "number | null",
+      "repsMin": "number | null",
+      "repsMax": "number | null",
+      "seconds": "number | null (timed exercises, instead of reps)",
+      "rir": "number | null"
     }
   ],
   "variations": [
@@ -358,7 +366,13 @@ The `metadata` object contains information about the export:
 
 ## Version History
 
-### Version 1.2 (Current)
+### Version 1.3 (Current)
+- Exercises: `isTimed` and `perSide`
+- Sets: `timeSeconds`
+- Routine exercises: their own prescription `sets`, `repsMin`, `repsMax`, `seconds`, `rir` (empty = the variation's
+  defaults)
+
+### Version 1.2
 - Added `goals` array: Strong Mind goals (`kind` PROCESS / PROJECT, `parentId` = the long-term goal a subgoal belongs
   to, `achievedAt` YYYY-MM-DD or null). Workouts point at them by id in `mentalState.processGoals` / `projectGoals`.
 - Added `periods` array (logged periods)

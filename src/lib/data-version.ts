@@ -12,6 +12,7 @@
  * - 1.0: Initial export format (workouts, events, exercises, routines, tags, plans)
  * - 1.1: Added fingerboard protocols, fingerboard testing protocols, fingerboard test results
  * - 1.2: Added Strong Mind goals (with parentId for subgoals) and logged periods
+ * - 1.3: Exercises: isTimed, perSide; sets: timeSeconds; routine exercises: sets, repsMin, repsMax, seconds, rir
  * 
  * When to increment:
  * - Adding new data types to export
@@ -20,7 +21,7 @@
  * - Changing relationship structures
  * - Modifying enum values
  */
-export const SCHEMA_VERSION = '1.2';
+export const SCHEMA_VERSION = '1.3';
 
 /**
  * Minimum supported import version

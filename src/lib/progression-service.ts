@@ -17,6 +17,7 @@ export interface ProgressionDataPoint {
   estimated1RM: number
   averageReps: number
   averageRIR?: number
+  maxTimeSeconds: number // Timed exercises: longest set (0 for rep exercises)
 }
 
 export interface PersonalRecords {
@@ -24,6 +25,7 @@ export interface PersonalRecords {
   maxVolume: { value: number; date: string; workoutId: string }
   max1RM: { value: number; date: string; workoutId: string }
   maxReps: { value: number; date: string; workoutId: string }
+  maxTime: { value: number; date: string; workoutId: string } // Timed exercises: longest set in seconds
 }
 
 export interface ExerciseProgressionSummary {
@@ -47,6 +49,8 @@ export interface ExerciseProgressionData {
     name: string
     category?: string
     defaultUnit: string
+    isTimed: boolean
+    perSide: boolean
   }
   timeframe: {
     start: string
@@ -58,7 +62,7 @@ export interface ExerciseProgressionData {
 }
 
 export type TimeFrame = '1week' | '1month' | '3months' | '6months' | '1year' | 'all'
-export type Metric = 'weight' | 'volume' | 'reps' | '1rm'
+export type Metric = 'weight' | 'volume' | 'reps' | '1rm' | 'time'
 
 /**
  * Get time range based on timeframe
@@ -177,8 +181,43 @@ export async function getExerciseProgression(
     const all1RMs: number[] = []
     // Highest reps in any single set; the first workout to reach it keeps the record
     let maxRepsRecord = { value: 0, date: '', workoutId: '' }
+    let maxTimeRecord = { value: 0, date: '', workoutId: '' }
 
     workoutExercises.forEach((we) => {
+      // Timed exercises: sets with a time (weight optional); longest hold and heaviest weight, no reps, volume or 1RM
+      if (exercise.isTimed) {
+        const timedSets = we.sets.filter((s) => (s.timeSeconds ?? 0) > 0)
+        if (timedSets.length === 0) return
+        const times = timedSets.map((s) => s.timeSeconds!)
+        const weights = timedSets.map((s) => s.weight ?? 0)
+        const rirs = timedSets.map((s) => s.rir).filter((r) => r !== null) as number[]
+        const maxTimeSeconds = Math.max(...times)
+        const maxWeight = Math.max(...weights)
+        const averageWeight = weights.reduce((a, b) => a + b, 0) / weights.length
+        const longest = timedSets.find((s) => s.timeSeconds === maxTimeSeconds)!
+        dataPoints.push({
+          date: we.workout.startTime.toISOString(),
+          workoutId: we.workout.id,
+          workoutDate: we.workout.startTime.toISOString(),
+          sets: timedSets.length,
+          maxWeight,
+          averageWeight,
+          totalVolume: 0,
+          bestSet: { weight: longest.weight ?? 0, reps: 0, rir: longest.rir ?? undefined },
+          estimated1RM: 0,
+          averageReps: 0,
+          averageRIR: rirs.length > 0 ? rirs.reduce((a, b) => a + b, 0) / rirs.length : undefined,
+          maxTimeSeconds,
+        })
+        totalSets += timedSets.length
+        totalWeight += averageWeight
+        allWeights.push(maxWeight)
+        if (maxTimeSeconds > maxTimeRecord.value) {
+          maxTimeRecord = { value: maxTimeSeconds, date: we.workout.startTime.toISOString(), workoutId: we.workout.id }
+        }
+        return
+      }
+
       // Filter sets that have both weight and reps
       const validSets = we.sets.filter(
         (s) => s.weight !== null && s.reps !== null && s.weight > 0 && s.reps > 0
@@ -227,6 +266,7 @@ export async function getExerciseProgression(
         estimated1RM,
         averageReps,
         averageRIR,
+        maxTimeSeconds: 0,
       })
 
       // Accumulate for summary
@@ -312,6 +352,7 @@ export async function getExerciseProgression(
         workoutId: max1RMPoint.workoutId,
       },
       maxReps: maxRepsRecord,
+      maxTime: maxTimeRecord,
     }
 
     return {
@@ -320,6 +361,8 @@ export async function getExerciseProgression(
         name: exercise.name,
         category: exercise.category || undefined,
         defaultUnit: exercise.defaultUnit,
+        isTimed: exercise.isTimed,
+        perSide: exercise.perSide,
       },
       timeframe: {
         start: timeRange.start.toISOString(),

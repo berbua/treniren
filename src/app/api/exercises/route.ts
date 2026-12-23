@@ -45,6 +45,8 @@ export async function GET(request: NextRequest) {
         name: exercise.name,
         category: exercise.category,
         defaultUnit: exercise.defaultUnit,
+        isTimed: exercise.isTimed,
+        perSide: exercise.perSide,
         userId: exercise.userId,
         createdAt: exercise.createdAt.toISOString(),
         updatedAt: exercise.updatedAt.toISOString(),
@@ -97,7 +99,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { name, category, defaultUnit } = validationResult.data
+    const { name, category, defaultUnit, isTimed, perSide } = validationResult.data
 
     const exercise = await prisma.exercise.create({
       data: {
@@ -105,6 +107,8 @@ export async function POST(request: NextRequest) {
         name,
         category: category || null,
         defaultUnit: defaultUnit || 'kg',
+        isTimed: isTimed ?? false,
+        perSide: perSide ?? false,
       },
     })
 

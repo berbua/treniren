@@ -86,6 +86,11 @@ export default function RoutineForm({
           order: re.order,
           notes: re.notes || undefined,
           exercise: re.exercise,
+          sets: re.sets ?? undefined,
+          repsMin: re.repsMin ?? undefined,
+          repsMax: re.repsMax ?? undefined,
+          seconds: re.seconds ?? undefined,
+          rir: re.rir ?? undefined,
         })),
         variations: routine.variations.map((v) => ({
           name: v.name,
@@ -196,6 +201,14 @@ export default function RoutineForm({
     setFormData({
       ...formData,
       exercises: newExercises,
+    })
+  }
+
+  // The exercise's own sets / reps (or seconds) / RIR / note
+  const handleExerciseChange = (index: number, patch: Partial<RoutineExercise>) => {
+    setFormData({
+      ...formData,
+      exercises: formData.exercises.map((ex, i) => (i === index ? { ...ex, ...patch } : ex)),
     })
   }
 
@@ -383,11 +396,15 @@ export default function RoutineForm({
                 {formData.exercises.map((ex, index) => (
                   <div
                     key={index}
-                    className="flex min-h-14 items-center gap-1 rounded-uc-input border border-uc-border bg-uc-surface pl-4 pr-1"
+                    className="rounded-uc-input border border-uc-border bg-uc-surface pb-3"
                   >
+                  <div className="flex min-h-14 items-center gap-1 pl-4 pr-1">
                     <span className="w-6 shrink-0 text-sm font-bold text-uc-text-muted uc-num">{index + 1}</span>
                     <span className="min-w-0 flex-1 font-bold text-uc-text break-words">
                       {ex.exercise?.name || (t('routines.form.unknownExercise') || 'Unknown Exercise')}
+                      {ex.exercise?.perSide && (
+                        <span className="ml-1.5 text-xs font-semibold text-uc-text-muted">· {t('routines.form.perSide') || 'per side'}</span>
+                      )}
                     </span>
                     <button
                       type="button"
@@ -416,6 +433,31 @@ export default function RoutineForm({
                     >
                       <Icon name="close" />
                     </button>
+                  </div>
+                  {/* Own prescription: sets × reps (range) or seconds, RIR; empty = the variation's defaults */}
+                  <div className="flex flex-wrap items-end gap-2 px-4">
+                    <PrescriptionField label={t('routines.form.fieldSets') || 'Sets'} value={ex.sets} onChange={(sets) => handleExerciseChange(index, { sets })} />
+                    <span aria-hidden className="pb-3 text-uc-text-muted">×</span>
+                    {ex.exercise?.isTimed ? (
+                      <PrescriptionField label={t('routines.form.fieldSeconds') || 'Sec'} value={ex.seconds} onChange={(seconds) => handleExerciseChange(index, { seconds })} wide />
+                    ) : (
+                      <>
+                        <PrescriptionField label={t('routines.form.fieldReps') || 'Reps'} value={ex.repsMin} onChange={(repsMin) => handleExerciseChange(index, { repsMin })} />
+                        <span aria-hidden className="pb-3 text-uc-text-muted">–</span>
+                        <PrescriptionField label={t('routines.form.fieldRepsMax') || 'Max'} value={ex.repsMax} onChange={(repsMax) => handleExerciseChange(index, { repsMax })} />
+                      </>
+                    )}
+                    <PrescriptionField label="RIR" value={ex.rir} onChange={(rir) => handleExerciseChange(index, { rir })} min={0} />
+                  </div>
+                  <div className="mt-2 px-4">
+                    <Input
+                      type="text"
+                      value={ex.notes || ''}
+                      onChange={(e) => handleExerciseChange(index, { notes: e.target.value || undefined })}
+                      aria-label={`${t('routines.form.exerciseNote') || 'Note'} · ${ex.exercise?.name || index + 1}`}
+                      placeholder={t('routines.form.exerciseNote') || 'Note'}
+                    />
+                  </div>
                   </div>
                 ))}
               </div>
@@ -709,5 +751,31 @@ function VariationForm({
         </div>
       </form>
     </BottomSheet>
+  )
+}
+
+// A small number field of a routine exercise's prescription (empty = not set)
+function PrescriptionField({ label, value, onChange, min = 1, wide = false }: {
+  label: string
+  value: number | undefined
+  onChange: (value: number | undefined) => void
+  min?: number
+  wide?: boolean
+}) {
+  return (
+    <label className={`flex flex-col gap-1 ${wide ? 'w-24' : 'w-16'}`}>
+      <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-uc-text-muted">{label}</span>
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        value={value ?? ''}
+        onChange={(e) => {
+          const number = parseInt(e.target.value, 10)
+          onChange(Number.isFinite(number) && number >= min ? number : undefined)
+        }}
+        className="px-1 text-center uc-num"
+      />
+    </label>
   )
 }

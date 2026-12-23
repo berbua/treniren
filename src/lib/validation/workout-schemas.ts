@@ -30,6 +30,7 @@ export const GripTypeSchema = z.enum(['OPEN_HAND', 'CRIMP', 'SLOPER'])
 // Set schema
 export const SetSchema = z.object({
   reps: z.number().int().min(0).nullable().optional(),
+  timeSeconds: z.number().int().min(0).max(36000).nullable().optional(),
   weight: z.number().min(0).nullable().optional(),
   rir: z.number().int().min(0).max(10).nullable().optional(),
   notes: z.string().max(1000).trim().nullable().optional(),

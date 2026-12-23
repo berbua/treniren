@@ -10,6 +10,8 @@ import { useConfirmation } from '@/hooks/useConfirmation'
 import { extractApiError } from '@/lib/errors'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
 import RoutineForm from '@/components/RoutineForm'
+import { RoutineImportResult, RoutineImportSheet } from '@/components/RoutineImportSheet'
+import { prescriptionText } from '@/lib/routine-import'
 import { useCsrfToken } from '@/hooks/useCsrfToken'
 import { Button, Card, Chip, EmptyState, Icon, SkeletonRows, Spinner, WorkoutIconTile } from '@/components/ui'
 
@@ -22,7 +24,7 @@ export default function RoutinesPage() {
 }
 
 function RoutinesPageContent() {
-  const { t } = useLanguage()
+  const { t, tPlural } = useLanguage()
   const { handleError, showSuccess } = useApiError()
   const confirmation = useConfirmation()
   const { getToken } = useCsrfToken()
@@ -33,6 +35,7 @@ function RoutinesPageContent() {
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [deletingRoutineId, setDeletingRoutineId] = useState<string | null>(null)
+  const [showImport, setShowImport] = useState(false)
 
   useEffect(() => {
     fetchRoutines()
@@ -141,6 +144,16 @@ function RoutinesPageContent() {
     }
   }
 
+  const handleImported = async (result: RoutineImportResult) => {
+    setShowImport(false)
+    showSuccess([
+      tPlural('routines.import.done', result.routines),
+      result.createdExercises > 0 && tPlural('routines.import.doneCreated', result.createdExercises),
+      result.updatedExercises > 0 && tPlural('routines.import.doneUpdated', result.updatedExercises),
+    ].filter(Boolean).join(' · '))
+    await Promise.all([fetchRoutines(), fetchExercises()])
+  }
+
   const handleCancelForm = () => {
     setShowForm(false)
     setEditingRoutine(null)
@@ -168,6 +181,14 @@ function RoutinesPageContent() {
             </p>
           </div>
           <Button
+            variant="ghost"
+            className="shrink-0"
+            onClick={() => setShowImport(true)}
+            aria-label={t('routines.import.button') || 'Import CSV'}
+          >
+            <Icon name="download" /><span className="hidden sm:inline">{t('routines.import.button') || 'Import CSV'}</span>
+          </Button>
+          <Button
             variant="accent"
             className="shrink-0"
             onClick={handleCreateRoutine}
@@ -187,9 +208,14 @@ function RoutinesPageContent() {
               title={t('routines.noRoutines') || 'No routines yet'}
               description={t('routines.noRoutinesDescription') || 'Create your first routine to quickly add exercises to workouts'}
               action={
-                <Button variant="accent" onClick={handleCreateRoutine}>
-                  + {t('routines.createFirstRoutine') || 'Create Your First Routine'}
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button variant="accent" onClick={handleCreateRoutine}>
+                    + {t('routines.createFirstRoutine') || 'Create Your First Routine'}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setShowImport(true)}>
+                    <Icon name="download" /> {t('routines.import.button') || 'Import CSV'}
+                  </Button>
+                </div>
               }
             />
           </div>
@@ -249,16 +275,27 @@ function RoutinesPageContent() {
                   </p>
 
                   {exerciseCount > 0 && (
-                    <p className="text-sm text-uc-text">
-                      {shownExercises
-                        .map((re) => re.exercise?.name || t('routines.form.unknownExercise') || 'Unknown')
-                        .join(', ')}
+                    <div className="text-sm text-uc-text">
+                      <ul className="space-y-0.5">
+                        {shownExercises.map((re) => {
+                          const prescription = prescriptionText(re, {
+                            perSide: re.exercise?.perSide,
+                            perSideLabel: t('routines.form.perSideShort') || '/ side',
+                          })
+                          return (
+                            <li key={re.id || re.exerciseId}>
+                              {re.exercise?.name || t('routines.form.unknownExercise') || 'Unknown'}
+                              {prescription && <span className="text-uc-text-muted uc-num"> · {prescription}</span>}
+                            </li>
+                          )
+                        })}
+                      </ul>
                       {exerciseCount > 3 && (
-                        <span className="text-uc-text-muted">
-                          {' '}+{exerciseCount - 3} {t('routines.more') || 'more'}
-                        </span>
+                        <p className="text-uc-text-muted">
+                          +{exerciseCount - 3} {t('routines.more') || 'more'}
+                        </p>
                       )}
-                    </p>
+                    </div>
                   )}
 
                   {variationCount > 0 && (
@@ -292,6 +329,13 @@ function RoutinesPageContent() {
             onRefreshExercises={fetchExercises}
           />
         )}
+
+        <RoutineImportSheet
+          isOpen={showImport}
+          onClose={() => setShowImport(false)}
+          availableExercises={availableExercises}
+          onImported={handleImported}
+        />
 
         {/* Confirmation Dialog */}
         <ConfirmationDialog

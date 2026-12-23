@@ -13,13 +13,14 @@ interface WorkoutExerciseTrackerProps {
   availableExercises: Exercise[]
   onCreateExercise?: (name: string, category?: string, defaultUnit?: string) => Promise<Exercise>
   onVariationChange?: (variationInfo: { routineName: string; variationName: string } | null) => void
-  /** Mark sets without reps in red with "Enter reps for set N" (after a save attempt). */
+  /** Mark sets without reps (or time) in red with "Enter reps for set N" (after a save attempt). */
   showSetErrors?: boolean
 }
 
 interface ExerciseQuickStats {
   lastWeight?: number
   lastReps?: number
+  lastTimeSeconds?: number
   lastUsed?: string
 }
 
@@ -38,6 +39,10 @@ export default function WorkoutExerciseTracker({
   const [selectedRoutine, setSelectedRoutine] = useState<Routine | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [quickStats, setQuickStats] = useState<Record<string, ExerciseQuickStats>>({})
+
+  // Library settings of an exercise: timed (seconds instead of reps) and per side
+  const exerciseInfo = (exerciseId: string) => availableExercises.find((e) => e.id === exerciseId)
+  const isTimed = (exerciseId: string) => exerciseInfo(exerciseId)?.isTimed === true
 
   // Fetch quick stats for exercises
   useEffect(() => {
@@ -111,8 +116,6 @@ export default function WorkoutExerciseTracker({
     }
 
     const variation = variationIndex !== undefined ? routine.variations[variationIndex] : null
-    const defaultReps = variation?.defaultRepRangeMin || 8
-    const defaultSets = variation?.defaultSets || 3
 
     // Convert routine exercises to workout exercises, skipping ones already in the workout
     // (a workout can contain each exercise only once)
@@ -122,11 +125,15 @@ export default function WorkoutExerciseTracker({
       if (!exercise || usedExerciseIds.has(re.exerciseId)) return null
       usedExerciseIds.add(re.exerciseId)
 
-      // Create sets based on variation or default
-      const sets: WorkoutSet[] = Array.from({ length: defaultSets }, () => ({
-        reps: defaultReps,
+      // The exercise's own prescription from the routine, else the variation's, else 3 × 8
+      const setCount = re.sets || variation?.defaultSets || 3
+      const rir = re.rir ?? variation?.defaultRIR ?? undefined
+      const sets: WorkoutSet[] = Array.from({ length: setCount }, () => ({
+        ...(exercise.isTimed
+          ? { timeSeconds: re.seconds || undefined }
+          : { reps: re.repsMin || variation?.defaultRepRangeMin || 8 }),
         weight: 0,
-        rir: variation?.defaultRIR || undefined,
+        rir,
         notes: '',
       }))
 
@@ -181,8 +188,12 @@ export default function WorkoutExerciseTracker({
   const handleAddSet = (exerciseIndex: number) => {
     const newExercises = [...exercises]
     const stats = quickStats[newExercises[exerciseIndex].exerciseId]
+    // Timed: the previous set's time (else last session's); reps: last session's reps
+    const previous = newExercises[exerciseIndex].sets.at(-1)
     const newSet: WorkoutSet = {
-      reps: stats?.lastReps || 8,
+      ...(isTimed(newExercises[exerciseIndex].exerciseId)
+        ? { timeSeconds: previous?.timeSeconds || stats?.lastTimeSeconds || undefined }
+        : { reps: stats?.lastReps || 8 }),
       weight: stats?.lastWeight || 0,
       rir: undefined,
       notes: '',
@@ -306,15 +317,26 @@ export default function WorkoutExerciseTracker({
         <div className="space-y-3">
           {exercises.map((exercise, exerciseIndex) => {
             const exerciseStats = stats(exercise.exerciseId)
+            const timed = isTimed(exercise.exerciseId)
+            const perSide = exerciseInfo(exercise.exerciseId)?.perSide === true
+            const amountLabel = timed ? (t('workouts.placeholders.seconds') || 'Sec') : (t('workouts.placeholders.reps') || 'Reps')
+            const lastAmount = timed
+              ? exerciseStats.lastTimeSeconds && `${exerciseStats.lastTimeSeconds} s${exerciseStats.lastWeight ? ` · ${exerciseStats.lastWeight} kg` : ''}`
+              : exerciseStats.lastReps && `${exerciseStats.lastWeight}×${exerciseStats.lastReps}`
             return (
               <Card key={exerciseIndex}>
                 {/* Exercise Header */}
                 <div className="flex items-start gap-2 mb-2">
                   <div className="flex-1 min-w-0">
                     <h4 className="font-bold text-uc-text">{exercise.exerciseName}</h4>
-                    {exerciseStats.lastUsed && (
+                    {(perSide || timed) && (
+                      <p className="text-xs font-semibold text-uc-text-muted">
+                        {[timed && (t('exercises.timed') || 'Timed'), perSide && (t('exercises.perSideNote') || 'Reps and time per side')].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {exerciseStats.lastUsed && lastAmount && (
                       <p className="text-xs text-uc-text-muted uc-num">
-                        Last: {exerciseStats.lastWeight}×{exerciseStats.lastReps}
+                        Last: {lastAmount}
                       </p>
                     )}
                   </div>
@@ -340,7 +362,7 @@ export default function WorkoutExerciseTracker({
                 {exercise.sets.length > 0 && (
                   <div className={`${setGridClass} mb-1`}>
                     <Overline>Set</Overline>
-                    <Overline className="text-center">{t('workouts.placeholders.reps') || 'Reps'}</Overline>
+                    <Overline className="text-center">{amountLabel}</Overline>
                     <Overline className="text-center">kg</Overline>
                     <span className="flex items-center justify-center gap-1">
                       <Overline>{t('workouts.placeholders.rir') || 'RIR'}</Overline>
@@ -357,12 +379,12 @@ export default function WorkoutExerciseTracker({
                       <span className="text-sm font-semibold text-uc-text-muted uc-num">{setIndex + 1}</span>
                       <Input
                         type="number"
-                        value={set.reps || ''}
+                        value={(timed ? set.timeSeconds : set.reps) || ''}
                         onChange={(e) =>
-                          handleSetChange(exerciseIndex, setIndex, 'reps', parseInt(e.target.value) || 0)
+                          handleSetChange(exerciseIndex, setIndex, timed ? 'timeSeconds' : 'reps', parseInt(e.target.value) || 0)
                         }
-                        placeholder={t('workouts.placeholders.reps') || 'Reps'}
-                        aria-label={`${t('workouts.placeholders.reps') || 'Reps'} · ${setIndex + 1}`}
+                        placeholder={amountLabel}
+                        aria-label={`${amountLabel} · ${setIndex + 1}`}
                         aria-invalid={showSetErrors && !setHasReps(set)}
                         min="1"
                         className={setInputClass}
@@ -411,7 +433,7 @@ export default function WorkoutExerciseTracker({
                     const missing = exercise.sets.flatMap((set, setIndex) => (setHasReps(set) ? [] : [setIndex + 1]))
                     return missing.length > 0 ? (
                       <FieldError>
-                        {tPlural('workouts.setErrors.enterReps', missing.length, { sets: missing.join(', ') })}
+                        {tPlural(timed ? 'workouts.setErrors.enterTime' : 'workouts.setErrors.enterReps', missing.length, { sets: missing.join(', ') })}
                       </FieldError>
                     ) : null
                   })()}
@@ -497,12 +519,13 @@ export default function WorkoutExerciseTracker({
 const iconButtonClass =
   'inline-flex size-11 shrink-0 items-center justify-center rounded-uc-input text-lg text-uc-text-muted hover:text-uc-error hover:bg-uc-elevated transition-colors'
 
-// Set number · reps · kg · RIR · remove
+// Set number · reps (or seconds) · kg · RIR · remove
 const setGridClass = 'grid grid-cols-[1.5rem_1fr_1fr_1fr_2.75rem] items-center gap-2'
 
 const setInputClass = 'text-center px-1 uc-num'
 
-export const setHasReps = (set: WorkoutSet) => set.reps !== null && set.reps !== undefined && set.reps > 0
+// A set is filled in once it has reps, or a time for timed exercises
+export const setHasReps = (set: WorkoutSet) => (set.reps ?? 0) > 0 || (set.timeSeconds ?? 0) > 0
 
 const dashedButtonClass =
   'w-full min-h-11 rounded-uc-input border border-dashed border-uc-border text-sm font-bold text-uc-primary hover:border-uc-primary transition-colors'

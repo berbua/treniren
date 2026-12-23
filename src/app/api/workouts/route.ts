@@ -252,6 +252,7 @@ export async function POST(request: NextRequest) {
               create: exerciseData.sets.map((set: any, setIndex: number) => ({
                 setNumber: setIndex + 1,
                 reps: set.reps ?? null,
+                timeSeconds: set.timeSeconds ?? null,
                 weight: set.weight ?? null,
                 rir: set.rir ?? null,
                 notes: set.notes || null,

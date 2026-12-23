@@ -7,7 +7,7 @@ import { Exercise } from '@/types/workout'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useConfirmation } from '@/hooks/useConfirmation'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
-import ExerciseForm from '@/components/ExerciseForm'
+import ExerciseForm, { ExerciseFormValues } from '@/components/ExerciseForm'
 import { ExerciseLibrary } from '@/components/ExerciseLibrary'
 import { useCsrfToken } from '@/hooks/useCsrfToken'
 import { Button, Icon, SkeletonRows, buttonClasses } from '@/components/ui'
@@ -97,7 +97,7 @@ function ExercisesPageContent() {
     )
   }
 
-  const handleFormSubmit = async (exerciseData: { name: string; category?: string; defaultUnit: string }) => {
+  const handleFormSubmit = async (exerciseData: ExerciseFormValues) => {
     setIsSubmitting(true)
     try {
       const url = editingExercise ? `/api/exercises/${editingExercise.id}` : '/api/exercises'

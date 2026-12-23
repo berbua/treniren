@@ -6,8 +6,12 @@ import { calculate1RM } from '@/lib/1rm-calculator'
 const IMPROVING_WINDOW = 3 // sessions compared: last 3 vs the 3 before
 const IMPROVING_MAX_AGE_DAYS = 42
 
-// Best set of a session: est. 1RM for weighted sets, otherwise max reps
-const sessionBest = (sets: { weight: number | null; reps: number | null; rir: number | null }[]) => {
+// Best set of a session: longest hold for timed exercises; est. 1RM for weighted sets, otherwise max reps
+const sessionBest = (sets: { weight: number | null; reps: number | null; rir: number | null; timeSeconds: number | null }[], isTimed: boolean) => {
+  if (isTimed) {
+    const times = sets.map(s => s.timeSeconds ?? 0).filter(t => t > 0)
+    return times.length > 0 ? Math.max(...times) : null
+  }
   const valid = sets.filter(s => s.reps !== null && s.reps > 0)
   const weighted = valid.filter(s => s.weight !== null && s.weight > 0)
   if (weighted.length > 0) {
@@ -74,6 +78,7 @@ export async function GET(
         lastUsed: null,
         lastWeight: null,
         lastReps: null,
+        lastTimeSeconds: null,
         timesUsed: 0,
         improving: false,
       })
@@ -110,11 +115,11 @@ export async function GET(
     // "Improving": recent best set beats the previous sessions' best, and the exercise is still in use
     const recentSessions = await prisma.workoutExercise.findMany({
       where: { exerciseId: id, workout: { userId: user.id } },
-      select: { sets: { select: { weight: true, reps: true, rir: true } } },
+      select: { sets: { select: { weight: true, reps: true, rir: true, timeSeconds: true } } },
       orderBy: { workout: { startTime: 'desc' } },
       take: IMPROVING_WINDOW * 2,
     })
-    const bests = recentSessions.map(session => sessionBest(session.sets)).filter((b): b is number => b !== null)
+    const bests = recentSessions.map(session => sessionBest(session.sets, exercise.isTimed)).filter((b): b is number => b !== null)
     const recentBest = Math.max(...bests.slice(0, IMPROVING_WINDOW))
     const previousBest = Math.max(...bests.slice(IMPROVING_WINDOW))
     const daysSinceLastUse = (Date.now() - lastWorkout.startTime.getTime()) / (24 * 60 * 60 * 1000)
@@ -125,6 +130,7 @@ export async function GET(
       lastUsed: lastWorkout.startTime.toISOString(),
       lastWeight: lastSet?.weight || null,
       lastReps: lastSet?.reps || null,
+      lastTimeSeconds: lastSet?.timeSeconds || null,
       timesUsed,
       improving,
     })

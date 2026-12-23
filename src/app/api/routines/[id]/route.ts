@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-helpers'
 import { UpdateRoutineSchema, formatValidationError } from '@/lib/validation'
-import { validateRoutineExercises } from '@/lib/routine-utils'
+import { ROUTINE_EXERCISE_FIELDS, routineExerciseRow, validateRoutineExercises } from '@/lib/routine-utils'
 
 // GET /api/routines/[id] - Get a specific routine
 export async function GET(
@@ -30,12 +30,7 @@ export async function GET(
         routineExercises: {
           include: {
             exercise: {
-              select: {
-                id: true,
-                name: true,
-                category: true,
-                defaultUnit: true,
-              },
+              select: ROUTINE_EXERCISE_FIELDS,
             },
           },
           orderBy: {
@@ -143,9 +138,7 @@ export async function PUT(
         await tx.routineExercise.createMany({
           data: exercises.map((ex, index) => ({
             routineId: id,
-            exerciseId: ex.exerciseId,
-            order: ex.order !== undefined ? ex.order : index,
-            notes: ex.notes || null,
+            ...routineExerciseRow(ex, index),
           })),
         })
       }
@@ -175,12 +168,7 @@ export async function PUT(
           routineExercises: {
             include: {
               exercise: {
-                select: {
-                  id: true,
-                  name: true,
-                  category: true,
-                  defaultUnit: true,
-                },
+                select: ROUTINE_EXERCISE_FIELDS,
               },
             },
             orderBy: {

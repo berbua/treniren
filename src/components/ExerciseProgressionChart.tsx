@@ -34,7 +34,7 @@ if (typeof window !== 'undefined') {
 }
 
 export type TimeFrame = '1week' | '1month' | '3months' | '6months' | '1year' | 'all'
-export type Metric = 'weight' | 'volume' | 'reps' | '1rm'
+export type Metric = 'weight' | 'volume' | 'reps' | '1rm' | 'time'
 export type ChartType = 'line' | 'area' | 'bar'
 
 export interface ExerciseProgressionChartProps {
@@ -51,6 +51,7 @@ interface ProgressionDataPoint {
   totalVolume: number
   estimated1RM: number
   averageReps: number
+  maxTimeSeconds?: number
   sets: number
   bestSet: {
     weight: number
@@ -139,6 +140,9 @@ export function ExerciseProgressionChart({
       case 'reps':
         value = point.averageReps
         break
+      case 'time':
+        value = point.maxTimeSeconds ?? 0
+        break
       default:
         value = point.maxWeight
     }
@@ -173,7 +177,7 @@ export function ExerciseProgressionChart({
                 <th className="p-2 text-uc-text-muted">
                   {metric === 'weight' ? 'Max Weight' : 
                    metric === 'volume' ? 'Volume' : 
-                   metric === '1rm' ? '1RM' : 'Reps'}
+                   metric === '1rm' ? '1RM' : metric === 'time' ? 'Time' : 'Reps'}
                 </th>
               </tr>
             </thead>
@@ -182,7 +186,7 @@ export function ExerciseProgressionChart({
                 <tr key={index} className="border-b border-uc-border">
                   <td className="p-2 text-uc-text">{point.date}</td>
                   <td className="p-2 text-uc-primary font-bold uc-num">
-                    {point.value} {data.exercise.defaultUnit}
+                    {point.value} {metric === 'time' ? 's' : data.exercise.defaultUnit}
                   </td>
                 </tr>
               ))}
@@ -217,6 +221,9 @@ export function ExerciseProgressionChart({
     }
     if (metric === 'reps') {
       return 'reps'
+    }
+    if (metric === 'time') {
+      return 's'
     }
     return data.exercise.defaultUnit
   }

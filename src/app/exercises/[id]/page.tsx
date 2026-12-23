@@ -13,6 +13,7 @@ interface ExerciseQuickStats {
   lastUsed: string | null
   lastWeight: number | null
   lastReps: number | null
+  lastTimeSeconds?: number | null
   timesUsed: number
   improving?: boolean
 }
@@ -24,6 +25,7 @@ interface WorkoutWithExercise {
   workoutExercises: Array<{
     sets: Array<{
       reps: number | null
+      timeSeconds: number | null
       weight: number | null
       rir: number | null
       setNumber: number
@@ -80,6 +82,8 @@ function ExerciseDetailPageContent() {
       if (exerciseResponse.ok) {
         const exerciseData = await exerciseResponse.json()
         setExercise(exerciseData)
+        // Timed exercises chart their longest hold first
+        if (exerciseData.isTimed) setSelectedMetric('time')
       }
 
       if (statsResponse.ok) {
@@ -166,22 +170,36 @@ function ExerciseDetailPageContent() {
     )
   }
 
-  const lastSet = quickStats && quickStats.lastWeight !== null && quickStats.lastReps !== null
-    ? (exercise.defaultUnit === 'reps'
-        ? `${quickStats.lastReps} reps`
-        : `${quickStats.lastWeight} ${exercise.defaultUnit} × ${quickStats.lastReps}`)
-    : null
+  const lastSet = exercise.isTimed
+    ? quickStats?.lastTimeSeconds
+      ? `${quickStats.lastTimeSeconds} s${quickStats.lastWeight ? ` · ${quickStats.lastWeight} ${exercise.defaultUnit}` : ''}`
+      : null
+    : quickStats && quickStats.lastWeight !== null && quickStats.lastReps !== null
+      ? (exercise.defaultUnit === 'reps'
+          ? `${quickStats.lastReps} reps`
+          : `${quickStats.lastWeight} ${exercise.defaultUnit} × ${quickStats.lastReps}`)
+      : null
+  // One logged set: "45 s" (+ weight) for timed exercises, else reps × weight
+  const setText = (set: { reps: number | null; timeSeconds: number | null; weight: number | null }) =>
+    exercise.isTimed
+      ? `${set.timeSeconds ?? 0} s${set.weight ? ` +${set.weight}${exercise.defaultUnit}` : ''}`
+      : `${set.reps}×${set.weight}${exercise.defaultUnit}`
   const records = progressionData?.personalRecords
   const summary = progressionData?.summary
   const hasWorkouts = !!quickStats && quickStats.timesUsed > 0
 
   const timeframeOptions: TimeFrame[] = ['1week', '1month', '3months', '6months', '1year', 'all']
-  const metricOptions: { value: Metric; label: string }[] = [
-    { value: 'weight', label: t('exercises.detail.maxWeight') || 'Max weight' },
-    { value: '1rm', label: t('exercises.detail.est1RM') || 'Est. 1RM' },
-    { value: 'volume', label: t('exercises.detail.totalVolume') || 'Total volume' },
-    { value: 'reps', label: t('exercises.detail.averageReps') || 'Average reps' },
-  ]
+  const metricOptions: { value: Metric; label: string }[] = exercise.isTimed
+    ? [
+        { value: 'time', label: t('exercises.detail.maxTime') || 'Longest hold' },
+        { value: 'weight', label: t('exercises.detail.maxWeight') || 'Max weight' },
+      ]
+    : [
+        { value: 'weight', label: t('exercises.detail.maxWeight') || 'Max weight' },
+        { value: '1rm', label: t('exercises.detail.est1RM') || 'Est. 1RM' },
+        { value: 'volume', label: t('exercises.detail.totalVolume') || 'Total volume' },
+        { value: 'reps', label: t('exercises.detail.averageReps') || 'Average reps' },
+      ]
   const chartTypeOptions: { value: ChartType; label: string }[] = [
     { value: 'line', label: t('exercises.detail.line') || 'Line' },
     { value: 'area', label: t('exercises.detail.area') || 'Area' },
@@ -191,13 +209,13 @@ function ExerciseDetailPageContent() {
   const sectionTitle = 'text-[17px] font-extrabold text-uc-text mb-3'
 
   // Footer: first and last session of the period for the chart's metric
-  const metricValue = (point: { maxWeight: number; estimated1RM: number; totalVolume: number; averageReps: number }) =>
-    ({ weight: point.maxWeight, '1rm': point.estimated1RM, volume: point.totalVolume, reps: point.averageReps })[selectedMetric]
+  const metricValue = (point: { maxWeight: number; estimated1RM: number; totalVolume: number; averageReps: number; maxTimeSeconds?: number }) =>
+    ({ weight: point.maxWeight, '1rm': point.estimated1RM, volume: point.totalVolume, reps: point.averageReps, time: point.maxTimeSeconds ?? 0 })[selectedMetric]
   const points = progressionData?.dataPoints ?? []
   const startValue = points.length >= 2 ? metricValue(points[0]) : null
   const nowValue = points.length >= 2 ? metricValue(points[points.length - 1]) : null
   const change = startValue && nowValue !== null ? Math.round(((nowValue - startValue) / startValue) * 100) : null
-  const metricUnit = selectedMetric === 'reps' ? t('exercises.detail.repsUnit') || 'reps' : exercise.defaultUnit
+  const metricUnit = selectedMetric === 'reps' ? t('exercises.detail.repsUnit') || 'reps' : selectedMetric === 'time' ? 's' : exercise.defaultUnit
   const formatMetric = (value: number) =>
     `${Number.isInteger(value) ? value : value.toFixed(selectedMetric === 'volume' ? 0 : 1)} ${metricUnit}`
 
@@ -212,7 +230,12 @@ function ExerciseDetailPageContent() {
               {exercise.name}
             </h1>
             <p className="mt-0.5 text-sm font-semibold text-uc-text-muted">
-              {[exercise.category, exercise.defaultUnit].filter(Boolean).join(' · ')}
+              {[
+                exercise.category,
+                exercise.defaultUnit,
+                exercise.isTimed && (t('exercises.timed') || 'Timed'),
+                exercise.perSide && (t('routines.form.perSide') || 'per side'),
+              ].filter(Boolean).join(' · ')}
             </p>
           </div>
         </div>
@@ -244,30 +267,42 @@ function ExerciseDetailPageContent() {
               <section>
                 <h2 className={sectionTitle}>{t('exercises.detail.personalRecords') || 'Personal records'}</h2>
                 <div className="grid grid-cols-2 gap-3">
+                  {exercise.isTimed && (
+                    <RecordTile
+                      icon="streak"
+                      label={t('exercises.detail.maxTime') || 'Longest hold'}
+                      value={`${records.maxTime?.value ?? 0} s`}
+                      date={records.maxTime?.date && formatShortDate(records.maxTime.date)}
+                    />
+                  )}
                   <RecordTile
                     icon="achieved"
                     label={t('exercises.detail.maxWeight') || 'Max weight'}
                     value={`${records.maxWeight.value.toFixed(1)} ${exercise.defaultUnit}`}
                     date={records.maxWeight.date && formatShortDate(records.maxWeight.date)}
                   />
-                  <RecordTile
-                    icon="type-gym"
-                    label={t('exercises.detail.est1RM') || 'Est. 1RM'}
-                    value={`${records.max1RM.value.toFixed(1)} ${exercise.defaultUnit}`}
-                    date={records.max1RM.date && formatShortDate(records.max1RM.date)}
-                  />
-                  <RecordTile
-                    icon="stats"
-                    label={t('exercises.detail.maxVolume') || 'Max volume'}
-                    value={`${records.maxVolume.value.toFixed(0)} ${exercise.defaultUnit}`}
-                    date={records.maxVolume.date && formatShortDate(records.maxVolume.date)}
-                  />
-                  <RecordTile
-                    icon="streak"
-                    label={t('exercises.detail.maxReps') || 'Max reps'}
-                    value={records.maxReps.value}
-                    date={records.maxReps.date && formatShortDate(records.maxReps.date)}
-                  />
+                  {!exercise.isTimed && (
+                    <>
+                      <RecordTile
+                        icon="type-gym"
+                        label={t('exercises.detail.est1RM') || 'Est. 1RM'}
+                        value={`${records.max1RM.value.toFixed(1)} ${exercise.defaultUnit}`}
+                        date={records.max1RM.date && formatShortDate(records.max1RM.date)}
+                      />
+                      <RecordTile
+                        icon="stats"
+                        label={t('exercises.detail.maxVolume') || 'Max volume'}
+                        value={`${records.maxVolume.value.toFixed(0)} ${exercise.defaultUnit}`}
+                        date={records.maxVolume.date && formatShortDate(records.maxVolume.date)}
+                      />
+                      <RecordTile
+                        icon="streak"
+                        label={t('exercises.detail.maxReps') || 'Max reps'}
+                        value={records.maxReps.value}
+                        date={records.maxReps.date && formatShortDate(records.maxReps.date)}
+                      />
+                    </>
+                  )}
                 </div>
               </section>
             )}
@@ -386,7 +421,7 @@ function ExerciseDetailPageContent() {
                         </div>
                         {sets.length > 0 && (
                           <p className="mt-0.5 text-[13px] text-uc-text-muted uc-num">
-                            {sets.map(set => `${set.reps}×${set.weight}${exercise.defaultUnit}`).join(', ')}
+                            {sets.map(setText).join(', ')}
                           </p>
                         )}
                       </div>

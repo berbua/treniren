@@ -22,7 +22,7 @@ interface ExerciseLibraryProps {
   selectedCategory: string
   onCategoryChange: (category: string) => void
   categories: string[]
-  onQuickAdd: (data: { name: string; category?: string; defaultUnit: string }) => void
+  onQuickAdd: (data: { name: string; category?: string; defaultUnit: string; isTimed?: boolean }) => void
   deletingExerciseId?: string | null
   onCreateExercise?: () => void
 }
@@ -222,7 +222,8 @@ export function ExerciseLibrary({
                         key={name}
                         type="button"
                         onClick={() => {
-                          onQuickAdd({ name, category, defaultUnit })
+                          // Hold exercises (plank, hangs) are timed
+                          onQuickAdd({ name, category, defaultUnit, isTimed: defaultUnit === 'time' })
                           setShowQuickAdd(false)
                         }}
                         className="min-h-11 rounded-uc-input bg-uc-bg px-3 text-sm font-bold text-uc-text transition-colors hover:bg-uc-elevated"

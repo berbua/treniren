@@ -142,6 +142,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
           order: we.order,
           sets: we.sets?.map((s: any) => ({
             reps: s.reps || undefined,
+            timeSeconds: s.timeSeconds || undefined,
             weight: s.weight || undefined,
             rir: s.rir || undefined,
             notes: s.notes || undefined,
@@ -272,7 +273,7 @@ export default function EnhancedWorkoutForm({ onSubmit, onCancel, initialData, a
     return calculateCycleInfo(cycleSettings, formData.date);
   }, [formData.date, cycleSettings, isCycleTrackingEnabled]);
 
-  // Check for incomplete data (sets without reps, hangs without time and reps)
+  // Check for incomplete data (sets without reps or time, hangs without time and reps)
   const checkIncompleteData = (): IncompleteData => {
     const exercises: IncompleteData['exercises'] = [];
     formData.exercises?.forEach((exercise, exIdx) => {

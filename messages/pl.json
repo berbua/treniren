@@ -612,6 +612,7 @@
       "importDummyDataConfirm": "To zaimportuje dane testowe bezpośrednio do Twojej bazy danych. Kontynuować?"
     },
     "placeholders": {
+      "seconds": "Sek.",
       "searchExercises": "Szukaj ćwiczeń...",
       "reps": "Powtórzenia",
       "sets": "Serie",
@@ -730,6 +731,9 @@
       "other": "{{count}} ćwiczenia"
     },
     "setErrors": {
+      "enterTime": {
+        "other": "Wpisz czas dla serii {{sets}}"
+      },
       "enterReps": {
         "other": "Wpisz powtórzenia dla serii {{sets}}"
       }
@@ -788,6 +792,8 @@
     "deletedUndo": "Trening usunięty"
   },
   "exercises": {
+    "timed": "Na czas",
+    "perSideNote": "Powtórzenia i czas na stronę",
     "title": "Biblioteka Ćwiczeń",
     "subtitle": "Zarządzaj swoją biblioteką ćwiczeń i śledź postępy",
     "addExercise": "Dodaj Ćwiczenie",
@@ -823,6 +829,10 @@
     "lastSetShort": "Ostatnia seria {{value}}",
     "viewProgress": "Zobacz postępy",
     "form": {
+      "timed": "Na czas",
+      "timedDescription": "Zapisujesz sekundy zamiast powtórzeń (wall sit, Spanish squat, plank)",
+      "perSide": "Na stronę",
+      "perSideDescription": "Powtórzenia i czas liczone na każdą stronę (bułgarskie przysiady, wiosłowanie jednorącz)",
       "newTitle": "Nowe ćwiczenie",
       "editTitle": "Edytuj ćwiczenie",
       "name": "Nazwa",
@@ -832,6 +842,7 @@
       "nameRequired": "Nazwa ćwiczenia jest wymagana"
     },
     "detail": {
+      "maxTime": "Najdłuższe utrzymanie",
       "back": "Powrót do biblioteki ćwiczeń",
       "notFound": "Nie znaleziono ćwiczenia",
       "timesUsed": "Użycia",
@@ -918,6 +929,57 @@
     "testYourselfSubtitle": "Zmierz siłę i śledź jej postępy"
   },
   "routines": {
+    "import": {
+      "button": "Importuj CSV",
+      "title": "Import rutyn",
+      "step1": "Rozpisz rutynę w arkuszu albo poproś o nią Claude'a z tymi instrukcjami, żeby przyszła w formacie, który aplikacja czyta:",
+      "step2": "Wklej CSV",
+      "failed": "Nie udało się zaimportować rutyn",
+      "newExercise": "nowe",
+      "importCount": {
+        "one": "Importuj {{count}} rutynę",
+        "few": "Importuj {{count}} rutyny",
+        "many": "Importuj {{count}} rutyn",
+        "other": "Importuj {{count}} rutyny"
+      },
+      "summary": {
+        "one": "{{count}} ćwiczenie · rutyny: {{routines}}",
+        "few": "{{count}} ćwiczenia · rutyny: {{routines}}",
+        "many": "{{count}} ćwiczeń · rutyny: {{routines}}",
+        "other": "{{count}} ćwiczenia · rutyny: {{routines}}"
+      },
+      "done": {
+        "one": "Zaimportowano {{count}} rutynę",
+        "few": "Zaimportowano {{count}} rutyny",
+        "many": "Zaimportowano {{count}} rutyn",
+        "other": "Zaimportowano {{count}} rutyny"
+      },
+      "doneCreated": {
+        "one": "{{count}} nowe ćwiczenie",
+        "few": "{{count}} nowe ćwiczenia",
+        "many": "{{count}} nowych ćwiczeń",
+        "other": "{{count}} nowego ćwiczenia"
+      },
+      "doneUpdated": {
+        "one": "zaktualizowano {{count}} ćwiczenie",
+        "few": "zaktualizowano {{count}} ćwiczenia",
+        "many": "zaktualizowano {{count}} ćwiczeń",
+        "other": "zaktualizowano {{count}} ćwiczenia"
+      },
+      "errors": {
+        "empty": "Brak danych do importu",
+        "header": "Pierwsza linia musi zawierać nazwy kolumn: routine,exercise,sets,reps,seconds,per_side,rir,notes",
+        "routine": "brak nazwy rutyny",
+        "exercise": "brak nazwy ćwiczenia",
+        "sets": "serie muszą być liczbą od 1 do 50",
+        "reps": "powtórzenia muszą być liczbą albo zakresem, np. 8-10",
+        "seconds": "sekundy muszą być liczbą całkowitą",
+        "repsAndSeconds": "podaj powtórzenia albo sekundy, nie jedno i drugie",
+        "rir": "RIR musi być od 0 do 10",
+        "duplicate": "to ćwiczenie już jest w tej rutynie",
+        "tooMany": "Najwyżej 200 ćwiczeń naraz, reszta została pominięta"
+      }
+    },
     "title": "Moje Rutyny",
     "subtitle": "Twórz wielokrotnego użytku rutyny ćwiczeń do szybkiego ustawiania treningów",
     "createRoutine": "Utwórz Rutynę",
@@ -942,6 +1004,13 @@
     "variationsLabel": "Wariacje:",
     "more": "więcej",
     "form": {
+      "perSide": "na stronę",
+      "perSideShort": "/ stronę",
+      "fieldSets": "Serie",
+      "fieldReps": "Powt.",
+      "fieldRepsMax": "Maks.",
+      "fieldSeconds": "Sek.",
+      "exerciseNote": "Notatka",
       "createTitle": "Utwórz Rutynę",
       "editTitle": "Edytuj Rutynę",
       "name": "Nazwa Rutyny",

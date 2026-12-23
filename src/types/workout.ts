@@ -194,6 +194,8 @@ export interface Exercise {
   name: string
   category?: string
   defaultUnit: string
+  isTimed?: boolean // Sets are held for seconds instead of reps (wall sit, Spanish squat)
+  perSide?: boolean // Reps / seconds are per side (Bulgarian split squat)
   userId: string
   createdAt: string
   updatedAt: string
@@ -220,7 +222,8 @@ export interface WorkoutTag {
 }
 
 export interface WorkoutSet {
-  reps: number
+  reps?: number
+  timeSeconds?: number // Timed exercises, instead of reps
   weight: number
   rir?: number // Reps in Reserve
   notes?: string
@@ -269,6 +272,12 @@ export interface RoutineExercise {
   exercise?: Exercise
   order: number
   notes?: string
+  // The exercise's own prescription; empty = the variation's defaults
+  sets?: number
+  repsMin?: number
+  repsMax?: number
+  seconds?: number // Timed exercises, instead of reps
+  rir?: number
 }
 
 export interface Routine {

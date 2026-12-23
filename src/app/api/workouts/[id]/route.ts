@@ -233,10 +233,11 @@ export async function PUT(
             })
             if (exerciseData.sets && exerciseData.sets.length > 0) {
               await tx.set.createMany({
-                data: exerciseData.sets.map((set: { reps?: number | null; weight?: number | null; rir?: number | null; notes?: string | null }, setIndex: number) => ({
+                data: exerciseData.sets.map((set: { reps?: number | null; timeSeconds?: number | null; weight?: number | null; rir?: number | null; notes?: string | null }, setIndex: number) => ({
                   workoutExerciseId: workoutExercise.id,
                   setNumber: setIndex + 1,
                   reps: set.reps ?? null,
+                  timeSeconds: set.timeSeconds ?? null,
                   weight: set.weight ?? null,
                   rir: set.rir ?? null,
                   notes: set.notes ?? null,
